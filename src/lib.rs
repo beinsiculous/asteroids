@@ -17,13 +17,17 @@ mod drawing;
 mod effects;
 mod gameplay;
 #[cfg(test)]
-mod gameplay_tests;
-#[cfg(test)]
 mod harness_tests;
+#[cfg(test)]
+mod match_tests;
 mod menu;
 mod music;
 #[cfg(test)]
 mod music_tests;
+#[cfg(test)]
+mod rock_tests;
+#[cfg(test)]
+mod ship_tests;
 mod spawning;
 #[cfg(test)]
 mod test_support;
