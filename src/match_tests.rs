@@ -1,0 +1,154 @@
+//! Match scoring, co-op endings, mode descriptions, and hit pairing.
+
+use engine_core::prelude::*;
+
+use crate::constants::{BULLET_SPEED, EXTRA_LIFE_EVERY, STARTING_LIVES};
+use crate::gameplay::{circles_overlap, coop_over, resolve_hit_pairs};
+use crate::menu::mode_hint;
+use crate::spawning::wave_machine;
+use crate::test_support::{ship_at, FRAME as DT};
+use crate::types::{AsteroidSize, AsteroidsGame, ShipState};
+
+/// A fabricated started contact between two entities, for pairing tests.
+fn started_contact(a: EntityId, b: EntityId) -> CollisionData {
+    CollisionData {
+        event: CollisionEvent { entity_a: a, entity_b: b, started: true, stopped: false },
+        contacts: Vec::new(),
+    }
+}
+
+#[test]
+fn extra_life_grants_exactly_once_per_threshold() {
+    let mut game = AsteroidsGame::default();
+    game.ships.push(ShipState::default());
+    let mut mgr = AchievementManager::in_memory();
+    crate::achievements::register_all(&mut mgr);
+    let lives = game.ships[0].lives;
+
+    game.award_points(&mut mgr, 0, EXTRA_LIFE_EVERY - 20);
+    assert_eq!(game.ships[0].lives, lives, "below the threshold: no bonus ship");
+    game.award_points(&mut mgr, 0, 20);
+    assert_eq!(game.ships[0].lives, lives + 1, "crossing the threshold grants one ship");
+    game.award_points(&mut mgr, 0, 100);
+    assert_eq!(game.ships[0].lives, lives + 1, "the same threshold never pays twice");
+    game.award_points(&mut mgr, 0, EXTRA_LIFE_EVERY * 2);
+    assert_eq!(game.ships[0].lives, lives + 3, "a big jump pays every threshold it crosses");
+    assert!(mgr.is_unlocked(crate::achievements::SCORE_10K));
+}
+
+/// Each ship banks its own points and crosses its own extra-life thresholds;
+/// one player earning a bonus ship never touches the other's lives.
+#[test]
+fn extra_life_thresholds_pay_per_player() {
+    let mut game = AsteroidsGame::default();
+    game.ships.push(ShipState::default());
+    game.ships.push(ShipState::default());
+    let mut mgr = AchievementManager::in_memory();
+    crate::achievements::register_all(&mut mgr);
+    let base = STARTING_LIVES;
+
+    // P1 crosses a threshold; P2 does not.
+    game.award_points(&mut mgr, 0, EXTRA_LIFE_EVERY);
+    assert_eq!(game.ships[0].lives, base + 1, "P1 earns a bonus ship");
+    assert_eq!(game.ships[1].lives, base, "P2's lives are untouched by P1's score");
+
+    // P2 earns its own, independently.
+    game.award_points(&mut mgr, 1, EXTRA_LIFE_EVERY);
+    assert_eq!(game.ships[1].lives, base + 1, "P2 earns its own bonus ship");
+    assert_eq!(game.ships[0].lives, base + 1, "P1 unchanged by P2's score");
+}
+
+/// The match ends only when every ship is out of lives; a single survivor
+/// keeps it going. In solo the slice has one element.
+#[test]
+fn coop_game_over_requires_both_ships_out() {
+    assert!(!coop_over(&[1, 0]), "P1 still has a life");
+    assert!(!coop_over(&[0, 2]), "P2 still has lives");
+    assert!(coop_over(&[0, 0]), "both out = game over");
+    assert!(coop_over(&[0]), "solo: out of lives = game over");
+    assert!(!coop_over(&[3]), "solo: lives remain");
+}
+
+/// Structural no-friendly-fire guard: `resolve_hit_pairs`' only hittable set
+/// is the rocks slice, so a started contact between a bullet and a ship never
+/// resolves as a hit — while a bullet-vs-rock contact does.
+#[test]
+fn bullets_never_test_against_ships() {
+    let mut world = World::new();
+    let other_ship = ship_at(&mut world, Vec2::new(80.0, 0.0));
+    let bullet = world.spawn().id();
+    let rock = world.spawn().id();
+
+    let bullets = [(0usize, bullet)];
+    let rocks = [rock];
+
+    let vs_ship = started_contact(bullet, other_ship);
+    assert!(
+        resolve_hit_pairs(&bullets, &rocks, &[vs_ship]).is_empty(),
+        "a bullet touching a ship must never resolve as a hit"
+    );
+
+    let vs_rock = started_contact(bullet, rock);
+    assert_eq!(
+        resolve_hit_pairs(&bullets, &rocks, &[vs_rock]),
+        vec![(0, bullet, rock)],
+        "a bullet touching a rock resolves and is attributed to its owner"
+    );
+}
+
+#[test]
+fn circles_overlap_matches_radius_sum() {
+    assert!(circles_overlap(Vec2::ZERO, 10.0, Vec2::new(15.0, 0.0), 6.0));
+    assert!(!circles_overlap(Vec2::ZERO, 10.0, Vec2::new(17.0, 0.0), 6.0));
+}
+
+#[test]
+fn every_mode_has_a_hint() {
+    for mode in ChaosMode::ALL {
+        assert!(!mode_hint(mode).is_empty(), "{mode:?} needs a mode-select hint");
+    }
+}
+
+/// A bullet (dynamic sensor) must report a started contact against a solid
+/// dynamic rock — the pair every hit in the game hangs off.
+#[test]
+fn bullet_registers_hit_on_dynamic_asteroid() {
+    let mut game = AsteroidsGame::default();
+    let mut world = World::new();
+
+    game.ships.push(ShipState::default());
+    let rock = game.spawn_asteroid(
+        &mut world, AsteroidSize::Large, Vec2::new(0.0, 150.0), Vec2::ZERO, 0.0, wave_machine());
+    game.spawn_bullet(&mut world, 0, Vec2::ZERO, Vec2::new(0.0, BULLET_SPEED));
+    let bullet = game.ships[0].bullets[0];
+
+    let mut hit = false;
+    for _ in 0..120 {
+        game.physics.update(&mut world, DT);
+        let events = game.physics.take_collision_events();
+        if events.iter().any(|c| c.event.started && c.event.involves(bullet, rock)) {
+            hit = true;
+            break;
+        }
+    }
+    assert!(hit, "bullet never registered a contact with the asteroid");
+}
+
+/// A co-op ship out of lives still scores the shots it left in flight, but a crossing
+/// never gives it a life back — one with no body to fly would keep the match from ever
+/// ending once the other ship goes down.
+#[test]
+fn an_eliminated_ship_scores_but_never_earns_a_life_back() {
+    let mut game = AsteroidsGame::default();
+    game.ships.push(ShipState { lives: 0, ..ShipState::default() });
+    game.ships.push(ShipState { lives: 1, ..ShipState::default() });
+    let mut mgr = AchievementManager::in_memory();
+    crate::achievements::register_all(&mut mgr);
+
+    game.award_points(&mut mgr, 0, EXTRA_LIFE_EVERY);
+    assert_eq!(game.ships[0].score, EXTRA_LIFE_EVERY, "the parting shot still scores");
+    assert_eq!(game.ships[0].lives, 0, "an eliminated ship stays out");
+    game.ships[1].lives = 0;
+    let lives: Vec<u32> = game.ships.iter().map(|ship| ship.lives).collect();
+    assert!(coop_over(&lives), "the match ends when the last flying ship goes down");
+}
