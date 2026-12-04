@@ -24,3 +24,5 @@ ai/sidescroller/props/icicle/ai_icicle_16x16.png
 ai/sidescroller/props/ice_chip/ai_ice_chip_16x16.png
 ai/topdown/tiles/meatieroids_space/ai_meatieroids_space_64x64.png
 ai/title_screens/meatieroids/ai_meatieroids_title_480x288.png
+ai/sidescroller/ships/maxwell_cake_saucer/ai_maxwell_cake_saucer_96x80.png
+ai/sidescroller/props/burnt_crumb/ai_burnt_crumb_16x16.png

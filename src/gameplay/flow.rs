@@ -5,10 +5,22 @@ use engine_core::prelude::*;
 
 use crate::art::Pilot;
 use crate::constants::*;
+use crate::music::Moment;
 use crate::spawning::{ship_spawn_pose, spawn_ship};
 use crate::types::*;
 
 impl AsteroidsGame {
+    pub(super) fn award_projectile_hit(&mut self, ctx: &mut GameContext, ship_index: usize, points: u32) {
+        let lives_earned = self.award_points(ctx.achievements, ship_index, points);
+        for _ in 0..lives_earned {
+            self.music.play(ctx, Moment::Life);
+        }
+        self.ships[ship_index].shot_streak += 1;
+        if self.ships[ship_index].shot_streak >= SHARPSHOOTER_TARGET {
+            ctx.achievements.unlock(crate::achievements::SHARPSHOOTER);
+        }
+    }
+
     /// State changes while the simulation screens are up, driven through the
     /// per-player facade. During play, Menu (Escape / pad Start) is handled by
     /// the pause gate, not here. From game over, Action1 (Space / Enter / pad
@@ -33,6 +45,7 @@ impl AsteroidsGame {
         self.waves_without_death = 0;
         self.last_kill_time = f32::NEG_INFINITY;
         self.play_time = 0.0;
+        self.clear_saucer_encounter(ctx.world);
 
         self.destroy_all_bullets(ctx.world);
         self.destroy_all_asteroids(ctx.world);
@@ -74,6 +87,7 @@ impl AsteroidsGame {
     /// GameOver, so final scores are submitted here exactly once per match:
     /// the lone ship under "single", each co-op ship under "coop".
     pub(crate) fn finish_game(&mut self, ctx: &mut GameContext) {
+        self.clear_saucer_encounter(ctx.world);
         self.destroy_all_bullets(ctx.world);
         let mode_key = match self.mode {
             GameMode::SinglePlayer => "single",
@@ -87,6 +101,7 @@ impl AsteroidsGame {
     }
 
     pub(crate) fn reset_to_title(&mut self, world: &mut World) {
+        self.clear_saucer_encounter(world);
         self.destroy_all_bullets(world);
         self.destroy_all_asteroids(world);
         self.clear_transient_visuals(world);

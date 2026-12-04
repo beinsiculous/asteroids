@@ -205,8 +205,8 @@ impl AsteroidsGame {
     /// Ship-vs-meatieroid is a game-side circle test, not a collision event: a
     /// meatieroid that drifted over a ship during i-frames must still kill the
     /// moment mercy runs out, and a stale `started` event can't do that.
-    /// Each live ship is checked against every body with its own i-frames.
-    pub(crate) fn check_ship_hit(&mut self, ctx: &mut GameContext) {
+    /// Gather both kinds of hit before any death moves or removes a ship.
+    pub(crate) fn check_ship_hit(&mut self, ctx: &mut GameContext, crumb_hits: &[usize]) {
         let mut killed: Vec<usize> = Vec::new();
         for index in 0..self.ships.len() {
             let ship = &self.ships[index];
@@ -215,7 +215,7 @@ impl AsteroidsGame {
             }
             let Some(entity) = ship.entity else { continue };
             let Some(ship_pos) = entity_position(ctx.world, entity) else { continue };
-            let hit = self.asteroids.iter().any(|rock| {
+            let hit = crumb_hits.contains(&index) || self.asteroids.iter().any(|rock| {
                 entity_position(ctx.world, rock.entity).is_some_and(|p| {
                     circles_overlap(ship_pos, SHIP_COLLIDER_RADIUS, p, rock.size.radius())
                 })

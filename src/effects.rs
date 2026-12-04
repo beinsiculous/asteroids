@@ -6,7 +6,7 @@
 
 use engine_core::prelude::*;
 
-use crate::art::MEAT_BURST_COLOR;
+use crate::art::{CAKE_BURST_COLOR, MEAT_BURST_COLOR};
 use crate::types::AsteroidSize;
 
 /// Crumbs of meat when a meatieroid bursts — bigger ones throw more.
@@ -23,6 +23,19 @@ pub(crate) fn asteroid_break_burst(size: AsteroidSize, theme: &ChaosTheme, tex: 
         .with_speed(60.0, 260.0)
         .with_direction(Vec2::Y, std::f32::consts::PI) // full circle
         .with_color(color, Vec4::new(color.x, color.y, color.z, 0.0))
+        .with_scale(5.0, 0.5)
+        .with_drag(2.0)
+        .with_emissive(2.0)
+        .with_texture(tex)
+}
+
+pub(crate) fn saucer_break_burst(theme: &ChaosTheme, tex: u32) -> ParticleConfig {
+    let count = (42.0 * theme.particle_count_mult).round() as usize;
+    ParticleConfig::burst(count)
+        .with_lifetime(0.25, 0.8)
+        .with_speed(75.0, 300.0)
+        .with_direction(Vec2::Y, std::f32::consts::PI)
+        .with_color(CAKE_BURST_COLOR, Vec4::new(CAKE_BURST_COLOR.x, CAKE_BURST_COLOR.y, CAKE_BURST_COLOR.z, 0.0))
         .with_scale(5.0, 0.5)
         .with_drag(2.0)
         .with_emissive(2.0)

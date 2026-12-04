@@ -1,7 +1,7 @@
 //! Every tunable in one place. Sizes are world pixels; colliders take absolute pixels.
 //! What is measured from the art — boxes, reaches, depths — lives in `art.rs`.
 
-use engine_core::prelude::TitleMenu;
+use engine_core::prelude::{ChaosMode, TitleMenu};
 use glam::Vec4;
 
 use crate::art::FUNK_SPOUT_REACH;
@@ -36,6 +36,37 @@ pub(crate) const FIRE_COOLDOWN: f32 = 0.22;
 pub(crate) const MAX_LIVE_BULLETS: usize = 4;
 /// A shot leaves just past the spout's tip, along the drawn heading.
 pub(crate) const MUZZLE_OFFSET: f32 = FUNK_SPOUT_REACH + 4.0;
+
+// --- Cake saucer ---
+pub(crate) struct FlybyTuning {
+    pub(crate) wait: f32,
+    pub(crate) speed: f32,
+    pub(crate) shot_interval: f32,
+    pub(crate) shot_limit: u8,
+}
+
+impl FlybyTuning {
+    pub(crate) fn for_mode(mode: ChaosMode) -> Self {
+        let (wait, speed, shot_interval, shot_limit) = match mode {
+            ChaosMode::Normal => (18.0, 145.0, 1.8, 2),
+            ChaosMode::Insane => (15.0, 180.0, 1.5, 2),
+            ChaosMode::Ridiculous => (13.0, 145.0, 1.4, 3),
+            ChaosMode::Insiculous => (10.0, 180.0, 1.2, 3),
+        };
+        Self { wait, speed, shot_interval, shot_limit }
+    }
+}
+
+pub(crate) const SAUCER_LANES: [f32; 3] = [144.0, -144.0, 0.0];
+pub(crate) const SAUCER_BODY: (f32, f32) = (64.0, 36.0);
+pub(crate) const SAUCER_SETTLE_SECONDS: f32 = 0.9;
+pub(crate) const SAUCER_FIRE_CLEARANCE: f32 = 120.0;
+pub(crate) const SAUCER_SCORE: u32 = 350;
+pub(crate) const SAUCER_RIPPLE: (f32, f32) = (400.0, 135.0);
+pub(crate) const CRUMB_MUZZLE_OFFSET: f32 = 38.0;
+pub(crate) const CRUMB_SPEED: f32 = 220.0;
+pub(crate) const CRUMB_RADIUS: f32 = 4.0;
+pub(crate) const CRUMB_LIFETIME: f32 = 2.5;
 
 // --- Meatieroids (index order: Large, Medium, Small) ---
 /// The drawn round bodies' radii, which are also the colliders'.

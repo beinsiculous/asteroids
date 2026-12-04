@@ -201,6 +201,37 @@ impl AsteroidsGame {
         self.ships[ship_index].bullets.push(entity);
     }
 
+    pub(crate) fn spawn_cake_saucer(&mut self, world: &mut World, position: Vec2, velocity: Vec2) -> EntityId {
+        let (sprite, animation) = art_components(&self.sheets.cake_saucer, &CAKE_SAUCER, CAKE_SAUCER_DEPTH);
+        let entity = world.spawn()
+            .with(Name::new("Dr. Maxwell's Cake Saucer"))
+            .with(Transform2D::from_parts(position, 0.0, CAKE_SAUCER.scale()))
+            .with(sprite)
+            .with(animation)
+            .with(ClipStateMachine::single(FLY))
+            .with(flyby_body())
+            .with(Collider::box_collider(SAUCER_BODY.0, SAUCER_BODY.1).as_sensor())
+            .id();
+        self.physics.set_velocity(entity, velocity, 0.0);
+        entity
+    }
+
+    pub(crate) fn spawn_crumb(&mut self, world: &mut World, position: Vec2, velocity: Vec2) -> EntityId {
+        let (sprite, animation) = art_components(&self.sheets.burnt_crumb, &BURNT_CRUMB, BURNT_CRUMB_DEPTH);
+        let entity = world.spawn()
+            .with(Name::new("Burnt Crumb"))
+            .with(Transform2D::from_parts(position, 0.0, BURNT_CRUMB.scale()))
+            .with(sprite.with_emissive(CRUMB_EMISSIVE))
+            .with(animation)
+            .with(ClipStateMachine::single(FLY))
+            .with(flyby_body())
+            .with(Collider::circle_collider(CRUMB_RADIUS).as_sensor())
+            .id();
+        self.physics.set_velocity(entity, velocity, 0.0);
+        self.saucer.crumbs.push(Crumb { entity, expires_at: self.play_time + CRUMB_LIFETIME });
+        entity
+    }
+
     /// Spawn the current wave: large meatieroids on the window border, never closer than
     /// `SAFE_SPAWN_DIST` to ANY live ship, drifting in hash-seeded directions.
     pub(crate) fn spawn_wave(&mut self, world: &mut World) {
@@ -215,6 +246,14 @@ impl AsteroidsGame {
             self.spawn_asteroid(world, AsteroidSize::Large, pos, vel, spin, wave_machine());
         }
     }
+}
+
+fn flyby_body() -> RigidBody {
+    RigidBody::new_dynamic()
+        .with_gravity_scale(0.0)
+        .with_rotation_locked(true)
+        .with_linear_damping(0.0)
+        .with_angular_damping(0.0)
 }
 
 #[cfg(test)]

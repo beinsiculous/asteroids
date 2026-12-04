@@ -68,8 +68,23 @@ fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str
     sheets.extend(SIZES.map(|size| (size.art().sheet, vec![IDLE, ATTACK, DIE], vec![ATTACK, DIE])));
     sheets.push((&ICICLE, vec![FLY], vec![]));
     sheets.push((&ICE_CHIP, vec![FLY], vec![]));
+    sheets.push((&CAKE_SAUCER, vec![FLY], vec![]));
+    sheets.push((&BURNT_CRUMB, vec![FLY], vec![]));
     sheets.push((&SPACE, vec![IDLE], vec![]));
     sheets
+}
+
+#[test]
+fn flyby_sheets_hold_four_frames_inside_their_measured_union() {
+    for spec in [&CAKE_SAUCER, &BURNT_CRUMB] {
+        let image = pixels(spec);
+        let fly = frames(spec, FLY);
+        assert_eq!(fly, [0, 1, 2, 3]);
+        let union = fly.into_iter()
+            .map(|frame| frame_box(&image, spec, frame).expect("a flyby frame draws"))
+            .reduce(|(low, high), (next_low, next_high)| (low.min(next_low), high.max(next_high)));
+        assert_eq!(union, Some(spec.bounds), "{}", spec.path);
+    }
 }
 
 #[test]

@@ -4,6 +4,7 @@
 
 mod flow;
 mod rocks;
+mod saucer;
 mod ship;
 
 pub(crate) use rocks::{asteroid_speed, spawn_position, wave_asteroid_count};
@@ -73,6 +74,7 @@ impl AsteroidsGame {
         }
 
         self.update_ship_control(ctx);
+        let crumb_motion = self.crumb_motion_start(ctx.world);
         self.physics.update(ctx.world, ctx.delta_time);
         self.prune_expired_bullets(ctx);
         self.prune_ended_one_shots(ctx.world);
@@ -88,8 +90,12 @@ impl AsteroidsGame {
                 ship.invincibility = (ship.invincibility - ctx.delta_time).max(0.0);
             }
             self.resolve_bullet_hits(ctx, &collisions);
-            self.check_ship_hit(ctx);
-            self.check_wave_clear(ctx);
+            let crumb_hits = self.resolve_crumb_motion(ctx.world, crumb_motion);
+            self.check_ship_hit(ctx, &crumb_hits);
+            if self.state == GameState::Playing {
+                self.check_wave_clear(ctx);
+                self.update_flyby(ctx.world);
+            }
         }
         // Wrap in GameOver too, so the leftover meatieroids keep circling the
         // field behind the overlay instead of drifting off forever.
@@ -138,6 +144,8 @@ impl AsteroidsGame {
         let in_match = matches!(self.state, GameState::Playing | GameState::GameOver);
         let entities: Vec<EntityId> = self.asteroids.iter().map(|rock| rock.entity)
             .chain(self.ships.iter().flat_map(|ship| ship.bullets.iter().copied()))
+            .chain(self.saucer.active.iter().map(|saucer| saucer.entity))
+            .chain(self.saucer.crumbs.iter().map(|crumb| crumb.entity))
             .chain(self.transient_visuals.iter().copied())
             .collect();
         set_sprites_visible(ctx.world, entities, in_match);
