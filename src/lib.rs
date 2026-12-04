@@ -27,6 +27,8 @@ mod music_tests;
 #[cfg(test)]
 mod rock_tests;
 #[cfg(test)]
+mod saucer_tests;
+#[cfg(test)]
 mod ship_tests;
 mod spawning;
 #[cfg(test)]
@@ -107,6 +109,8 @@ impl Game for AsteroidsGame {
             (&mut sheets.meatieroid_small, &MEATIEROID_SMALL),
             (&mut sheets.icicle, &ICICLE),
             (&mut sheets.ice_chip, &ICE_CHIP),
+            (&mut sheets.cake_saucer, &CAKE_SAUCER),
+            (&mut sheets.burnt_crumb, &BURNT_CRUMB),
             (&mut sheets.space, &SPACE),
         ] {
             *field = load_sheet(ctx.assets, spec);

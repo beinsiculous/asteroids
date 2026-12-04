@@ -159,46 +159,48 @@ pub(crate) fn asteroid_speed(size: AsteroidSize, seed: u32, mode: ChaosMode) -> 
     speed * if mode.is_insane() { INSANE_SPEED_MULT } else { 1.0 }
 }
 
-/// Pure hit pairing: for each started contact, match the first unused live
-/// bullet against the first unused rock the contact involves. Ships are never
-/// in the candidate set — the only hittable entities are `rocks`, which is
-/// what structurally guarantees no friendly fire (a bullet touching a ship
-/// can never resolve as a hit). Each bullet and rock is used at most once per
-/// frame. Returns `(owner_ship_index, bullet, rock)` triples.
+/// Pair contacts in event order without spending the same bullet or target twice.
+/// An existing saucer contact can score once visible if it hasn't ended or restarted.
 pub(crate) fn resolve_hit_pairs(
     bullets: &[(usize, EntityId)],
-    rocks: &[EntityId],
+    targets: &[EntityId],
     collisions: &[CollisionData],
+    continued_target: Option<EntityId>,
+    eligible: impl Fn(EntityId, EntityId) -> bool,
 ) -> Vec<(usize, EntityId, EntityId)> {
     let mut used_bullets: HashSet<EntityId> = HashSet::new();
-    let mut used_rocks: HashSet<EntityId> = HashSet::new();
+    let mut used_targets: HashSet<EntityId> = HashSet::new();
     let mut hits: Vec<(usize, EntityId, EntityId)> = Vec::new();
 
-    for c in collisions.iter().filter(|c| c.event.started) {
+    for (event_index, contact) in collisions.iter().enumerate().filter(|(_, contact)| !contact.event.stopped) {
         for &(ship_index, bullet) in bullets {
             if used_bullets.contains(&bullet) {
                 continue;
             }
-            let Some(&rock) = rocks
-                .iter()
-                .find(|&&r| !used_rocks.contains(&r) && c.event.involves(bullet, r))
-            else {
+            let Some(&target) = targets.iter().find(|&&target| {
+                !used_targets.contains(&target)
+                    && contact.event.involves(bullet, target)
+                    && eligible(bullet, target)
+                    && (contact.event.started || (continued_target == Some(target)
+                        && !collisions[event_index + 1..].iter().any(|later| {
+                            (later.event.stopped || later.event.started) && later.event.involves(bullet, target)
+                        })))
+            }) else {
                 continue;
             };
             used_bullets.insert(bullet);
-            used_rocks.insert(rock);
-            hits.push((ship_index, bullet, rock));
+            used_targets.insert(target);
+            hits.push((ship_index, bullet, target));
             break;
         }
     }
+
     hits
 }
 
 impl AsteroidsGame {
-    /// Match this frame's started contacts against live bullets and rocks,
-    /// attributing each kill to the ship that owns the bullet. Pairing runs
-    /// through the pure `resolve_hit_pairs` so a bullet grazing two rocks
-    /// kills only one, and bullets are only ever tested against rocks.
+    /// Pair rocks and the visible saucer together so a shot touching both
+    /// cannot claim two kills.
     pub(crate) fn resolve_bullet_hits(&mut self, ctx: &mut GameContext, collisions: &[CollisionData]) {
         let bullets: Vec<(usize, EntityId)> = self
             .ships
@@ -206,12 +208,21 @@ impl AsteroidsGame {
             .enumerate()
             .flat_map(|(si, s)| s.bullets.iter().map(move |&b| (si, b)))
             .collect();
-        let rocks: Vec<EntityId> = self.asteroids.iter().map(|r| r.entity).collect();
+        let saucer = self.visible_saucer(ctx.world);
+        let targets: Vec<EntityId> = self.asteroids.iter().map(|rock| rock.entity).chain(saucer).collect();
+        let hits = resolve_hit_pairs(&bullets, &targets, collisions, saucer, |bullet, target| {
+            Some(target) != saucer
+                || entity_position(ctx.world, bullet).is_some_and(super::saucer::inside_field)
+        });
 
-        for (ship_index, bullet, rock) in resolve_hit_pairs(&bullets, &rocks, collisions) {
+        for (ship_index, bullet, target) in hits {
             self.ships[ship_index].bullets.retain(|&b| b != bullet);
             self.physics.destroy_entity(ctx.world, bullet);
-            self.shatter_asteroid(ctx, ship_index, rock);
+            if Some(target) == saucer {
+                self.shatter_saucer(ctx, ship_index, target);
+            } else {
+                self.shatter_asteroid(ctx, ship_index, target);
+            }
         }
     }
 
@@ -246,14 +257,7 @@ impl AsteroidsGame {
         let (strength, radius) = GRID_IMPULSE_BREAK[rock.size.idx()];
         ripple_grid(ctx.world, pos, strength, radius);
 
-        let lives_earned = self.award_points(ctx.achievements, ship_index, rock.size.score());
-        for _ in 0..lives_earned {
-            self.music.play(ctx, Moment::Life);
-        }
-        self.ships[ship_index].shot_streak += 1;
-        if self.ships[ship_index].shot_streak >= SHARPSHOOTER_TARGET {
-            ctx.achievements.unlock(achievements::SHARPSHOOTER);
-        }
+        self.award_projectile_hit(ctx, ship_index, rock.size.score());
         let ship_pos = self.ships[ship_index].entity.and_then(|s| entity_position(ctx.world, s));
         if let Some(ship_pos) = ship_pos {
             if ship_pos.distance(pos) <= CLOSE_CALL_DIST {

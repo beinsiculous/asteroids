@@ -52,7 +52,7 @@ pub(crate) fn mode_select_panel(title: &str, window_size: Vec2) -> MenuPanel {
     MenuPanel::new(title, window_size / 2.0, 400.0, ChaosMode::ALL.len())
 }
 pub(crate) fn achievements_panel(title: &str, window_size: Vec2) -> MenuPanel {
-    MenuPanel::new(title, window_size / 2.0, window_size.x - 120.0, 15)
+    MenuPanel::new(title, window_size / 2.0, window_size.x - 120.0, 10)
 }
 
 /// One-line description of what each chaos mode means in this game.
@@ -99,11 +99,7 @@ impl AsteroidsGame {
 
     pub(crate) fn update_achievements_input(&mut self, ctx: &mut GameContext) {
         let input = MenuInput::read(ctx.input);
-        // The page is one big non-selectable list: any click on it dismisses,
-        // same as confirm/back.
-        // Whole-window dismiss: clicks on headers/margins count too, not
-        // just the row bands (the page is one big info sheet).
-        let click_dismiss = achievements_panel("", ctx.window_size).clicked_inside(ctx.input);
+        let click_dismiss = ctx.input.is_mouse_button_just_pressed(MouseButton::Left);
         if input.back || input.confirm || click_dismiss {
             self.state = GameState::TitleScreen {
                 selection: title_index(TitleItem::Achievements),
