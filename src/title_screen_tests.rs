@@ -2,7 +2,7 @@
 //! the menu inside the window on both row counts, from the synced art itself.
 
 use engine_core::prelude::*;
-use engine_core::test_support::{DrawCommand, GameHarness};
+use engine_core::test_support::{DrawCommand, GameHarness, InputEvent};
 
 use crate::constants::{TITLE_MENU, WIN_H, WIN_W};
 use crate::types::{AsteroidsGame, GameState};
@@ -56,4 +56,13 @@ fn the_art_draws_on_the_title_screen_only_and_again_on_returning_to_it() {
     harness.game_mut().state = GameState::TitleScreen { selection: 0 };
     harness.step(1.0 / 60.0, &[]);
     assert!(draws_art(&harness), "back on the title screen, it draws again");
+}
+
+#[test]
+fn clicking_below_the_compact_achievements_panel_returns_to_the_title() {
+    let mut harness = harness();
+    harness.game_mut().state = GameState::Achievements;
+    harness.step(1.0 / 60.0, &[InputEvent::MouseMoved(WIN_W / 2.0, WIN_H - 50.0)]);
+    harness.step(1.0 / 60.0, &[InputEvent::MouseButtonPressed(MouseButton::Left)]);
+    assert!(matches!(harness.game().state, GameState::TitleScreen { .. }));
 }

@@ -62,7 +62,6 @@ impl AsteroidsGame {
         let total = ctx.achievements.total();
         let unlocked = ctx.achievements.unlocked_count();
 
-        // Tall window; the section list draws left-aligned inside it.
         let panel = achievements_panel("ACHIEVEMENTS", ctx.window_size);
         let first_y = panel.begin(ctx.ui, &style);
         let rect = panel.panel_rect();
@@ -71,39 +70,10 @@ impl AsteroidsGame {
             Vec2::new(cx, first_y - 8.0),
         );
 
-        let left = rect.x + 28.0;
-        let mut y = first_y + 18.0;
-
-        let locked_color = Color::new(0.45, 0.45, 0.5, 1.0);
-        let unlocked_color = Color::new(1.0, 0.85, 0.25, 1.0);
-        let desc_color = Color::new(0.75, 0.75, 0.8, 1.0);
-        let header_color = Color::new(0.6, 0.75, 1.0, 1.0);
-
-        for (section, ids) in DISPLAY_SECTIONS {
-            ctx.ui.label_styled(section, Vec2::new(left, y), header_color, 16.0);
-            y += 22.0;
-            for id in *ids {
-                let is_unlocked = ctx.achievements.is_unlocked(id);
-                // Registry always has entries for these ids (registered in `register_achievements`).
-                let Some(ach) = ctx.achievements.get(id) else { continue };
-
-                let (marker, name_color) = if is_unlocked {
-                    ("[X]", unlocked_color)
-                } else {
-                    ("[ ]", locked_color)
-                };
-
-                ctx.ui.label_styled(
-                    &format!("{marker} {}", ach.name),
-                    Vec2::new(left + 8.0, y),
-                    name_color,
-                    14.0,
-                );
-                ctx.ui.label_styled(&ach.description, Vec2::new(left + 52.0, y + 16.0), desc_color, 12.0);
-                y += 36.0;
-            }
-            y += 6.0;
-        }
+        let content_y = first_y + 18.0;
+        let (milestones_and_score, skill) = DISPLAY_SECTIONS.split_at(2);
+        draw_achievement_column(ctx, rect.x + 28.0, content_y, milestones_and_score);
+        draw_achievement_column(ctx, cx + 14.0, content_y, skill);
 
         panel.hint(ctx.ui, "ESC, SPACE, or click to go back", &style);
     }
@@ -180,5 +150,34 @@ impl AsteroidsGame {
                 format!("P1 {s1}   P2 {s2}   -   wave {}", self.wave)
             }
         }
+    }
+}
+
+fn draw_achievement_column(ctx: &mut GameContext, left: f32, mut y: f32, sections: &[(&str, &[&str])]) {
+    let locked_color = Color::new(0.67, 0.67, 0.72, 1.0);
+    let unlocked_color = Color::new(1.0, 0.85, 0.25, 1.0);
+    let desc_color = Color::new(0.75, 0.75, 0.8, 1.0);
+    let header_color = Color::new(0.6, 0.75, 1.0, 1.0);
+
+    for (section, ids) in sections {
+        ctx.ui.label_styled(section, Vec2::new(left, y), header_color, 16.0);
+        y += 22.0;
+        for id in *ids {
+            let Some(achievement) = ctx.achievements.get(id) else { continue };
+            let (marker, name_color) = if ctx.achievements.is_unlocked(id) {
+                ("[X]", unlocked_color)
+            } else {
+                ("[ ]", locked_color)
+            };
+            ctx.ui.label_styled(
+                &format!("{marker} {}", achievement.name),
+                Vec2::new(left + 8.0, y),
+                name_color,
+                14.0,
+            );
+            ctx.ui.label_styled(&achievement.description, Vec2::new(left + 36.0, y + 16.0), desc_color, 12.0);
+            y += 36.0;
+        }
+        y += 6.0;
     }
 }

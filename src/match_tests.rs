@@ -69,9 +69,8 @@ fn coop_game_over_requires_both_ships_out() {
     assert!(!coop_over(&[3]), "solo: lives remain");
 }
 
-/// Structural no-friendly-fire guard: `resolve_hit_pairs`' only hittable set
-/// is the rocks slice, so a started contact between a bullet and a ship never
-/// resolves as a hit — while a bullet-vs-rock contact does.
+/// A registered contact against a ship is ignored even when the same
+/// bullet would resolve against a target in the candidate set.
 #[test]
 fn bullets_never_test_against_ships() {
     let mut world = World::new();
@@ -84,16 +83,70 @@ fn bullets_never_test_against_ships() {
 
     let vs_ship = started_contact(bullet, other_ship);
     assert!(
-        resolve_hit_pairs(&bullets, &rocks, &[vs_ship]).is_empty(),
+        resolve_hit_pairs(&bullets, &rocks, &[vs_ship], None, |_, _| true).is_empty(),
         "a bullet touching a ship must never resolve as a hit"
     );
 
     let vs_rock = started_contact(bullet, rock);
     assert_eq!(
-        resolve_hit_pairs(&bullets, &rocks, &[vs_rock]),
+        resolve_hit_pairs(&bullets, &rocks, &[vs_rock], None, |_, _| true),
         vec![(0, bullet, rock)],
         "a bullet touching a rock resolves and is attributed to its owner"
     );
+}
+
+#[test]
+fn only_the_saucer_can_score_through_an_ongoing_contact() {
+    let bullet = EntityId::new();
+    let saucer = EntityId::new();
+    let rock = EntityId::new();
+    let bullets = [(0, bullet)];
+    let targets = [saucer, rock];
+
+    let mut continuing_rock = started_contact(bullet, rock);
+    continuing_rock.event.started = false;
+    let mut stopping_saucer = started_contact(bullet, saucer);
+    stopping_saucer.event.started = false;
+    stopping_saucer.event.stopped = true;
+    let misses = [continuing_rock, stopping_saucer];
+    assert!(resolve_hit_pairs(&bullets, &targets, &misses, Some(saucer), |_, _| true).is_empty());
+}
+
+#[test]
+fn a_stopped_saucer_contact_cannot_spend_the_shot() {
+    let bullet = EntityId::new();
+    let saucer = EntityId::new();
+    let rock = EntityId::new();
+    let mut continuing = started_contact(bullet, saucer);
+    continuing.event.started = false;
+    let mut stopped = started_contact(bullet, saucer);
+    stopped.event.started = false;
+    stopped.event.stopped = true;
+    let bullets = [(0, bullet)];
+    let targets = [saucer, rock];
+
+    assert!(resolve_hit_pairs(&bullets, &targets, &[continuing.clone(), stopped.clone()], Some(saucer), |_, _| true).is_empty());
+    let collisions = [continuing, stopped, started_contact(bullet, rock)];
+    let hits = resolve_hit_pairs(&bullets, &targets, &collisions, Some(saucer), |_, _| true);
+    assert_eq!(hits, [(0, bullet, rock)]);
+}
+
+#[test]
+fn a_live_saucer_contact_keeps_event_order_when_shots_and_targets_compete() {
+    let first_player_bullet = EntityId::new();
+    let second_player_bullet = EntityId::new();
+    let saucer = EntityId::new();
+    let rock = EntityId::new();
+    let mut second_player_contact = started_contact(second_player_bullet, saucer);
+    second_player_contact.event.started = false;
+    let mut first_player_contact = started_contact(first_player_bullet, saucer);
+    first_player_contact.event.started = false;
+    let bullets = [(0, first_player_bullet), (1, second_player_bullet)];
+    let targets = [saucer, rock];
+    let contacts = [second_player_contact, first_player_contact, started_contact(second_player_bullet, rock)];
+
+    let hits = resolve_hit_pairs(&bullets, &targets, &contacts, Some(saucer), |_, _| true);
+    assert_eq!(hits, [(1, second_player_bullet, saucer)]);
 }
 
 #[test]

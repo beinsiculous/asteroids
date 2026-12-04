@@ -80,6 +80,19 @@ pub(crate) const ICE_CHIP: SheetSpec = SheetSpec {
 /// Half the icicle's longest side and then some: a shot wraps once it is off the field.
 pub(crate) const SHOT_REACH: f32 = 8.0;
 
+/// Opaque bounds across all four frames, anchored at the centre of the drawing.
+pub(crate) const CAKE_SAUCER: SheetSpec = SheetSpec {
+    path: "sprites/ai_maxwell_cake_saucer_96x80.png",
+    cell: Vec2::new(96.0, 80.0),
+    bounds: (Vec2::new(10.0, 13.0), Vec2::new(85.0, 72.0)),
+};
+pub(crate) const BURNT_CRUMB: SheetSpec = SheetSpec {
+    path: "sprites/ai_burnt_crumb_16x16.png",
+    cell: SHOT_CELL,
+    bounds: (Vec2::new(3.0, 4.0), Vec2::new(12.0, 12.0)),
+};
+pub(crate) const CRUMB_EMISSIVE: f32 = 0.6;
+
 // --- the stars ----------------------------------------------------------------------------
 
 /// Salt and pepper on a transparent ground: the night behind them is the clear colour and
@@ -128,6 +141,8 @@ pub(crate) const ICICLE_DEPTH: f32 = -0.30;
 pub(crate) const ICE_CHIP_DEPTH: f32 = -0.25;
 pub(crate) const FLYING_FUNK_DEPTH: f32 = -0.20;
 pub(crate) const FLYING_FUNK_PLAYER_TWO_DEPTH: f32 = -0.15;
+pub(crate) const CAKE_SAUCER_DEPTH: f32 = -0.35;
+pub(crate) const BURNT_CRUMB_DEPTH: f32 = -0.23;
 
 // --- colours ------------------------------------------------------------------------------
 
@@ -135,6 +150,7 @@ pub(crate) const FLYING_FUNK_PLAYER_TWO_DEPTH: f32 = -0.15;
 pub(crate) const NIGHT: u32 = 0x241418;
 /// A meatieroid bursting: the meatball's crust brown.
 pub(crate) const MEAT_BURST_COLOR: Vec4 = rgb(0x9C6B3C);
+pub(crate) const CAKE_BURST_COLOR: Vec4 = rgb(0xF7AD55);
 /// Deion's Funk going down: its ice.
 pub(crate) const ICE_BURST_COLOR: Vec4 = rgb(0x29D1EA);
 /// Player 2's Funk going down: its berry.

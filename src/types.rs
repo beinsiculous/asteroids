@@ -121,6 +121,26 @@ pub(crate) struct Asteroid {
     pub(crate) size: AsteroidSize,
 }
 
+pub(crate) struct CakeSaucer {
+    pub(crate) entity: EntityId,
+    pub(crate) direction: f32,
+    pub(crate) next_attempt_at: Option<f32>,
+    pub(crate) shots_fired: u8,
+}
+
+pub(crate) struct Crumb {
+    pub(crate) entity: EntityId,
+    pub(crate) expires_at: f32,
+}
+
+#[derive(Default)]
+pub(crate) struct SaucerEncounter {
+    pub(crate) active: Option<CakeSaucer>,
+    pub(crate) crumbs: Vec<Crumb>,
+    pub(crate) next_flyby_at: f32,
+    pub(crate) ordinal: usize,
+}
+
 /// Every loaded sheet. Placeholders until `init` loads the synced art.
 pub(crate) struct Sheets {
     pub(crate) flying_funk: SpriteSheet,
@@ -130,6 +150,8 @@ pub(crate) struct Sheets {
     pub(crate) meatieroid_small: SpriteSheet,
     pub(crate) icicle: SpriteSheet,
     pub(crate) ice_chip: SpriteSheet,
+    pub(crate) cake_saucer: SpriteSheet,
+    pub(crate) burnt_crumb: SpriteSheet,
     pub(crate) space: SpriteSheet,
 }
 
@@ -167,6 +189,8 @@ impl Default for Sheets {
             meatieroid_small: SpriteSheet::placeholder(),
             icicle: SpriteSheet::placeholder(),
             ice_chip: SpriteSheet::placeholder(),
+            cake_saucer: SpriteSheet::placeholder(),
+            burnt_crumb: SpriteSheet::placeholder(),
             space: SpriteSheet::placeholder(),
         }
     }
@@ -181,6 +205,7 @@ pub struct AsteroidsGame {
     pub(crate) ships: Vec<ShipState>,
     pub(crate) mode: GameMode,
     pub(crate) asteroids: Vec<Asteroid>,
+    pub(crate) saucer: SaucerEncounter,
     pub(crate) sheets: Sheets,
     /// Meatieroids' title art over the title menu; `None` keeps the plain centred menu.
     pub(crate) title_art: Option<TitleArt>,
@@ -234,6 +259,7 @@ impl Default for AsteroidsGame {
             ships: Vec::new(),
             mode: GameMode::SinglePlayer,
             asteroids: Vec::new(),
+            saucer: SaucerEncounter::default(),
             sheets: Sheets::default(),
             title_art: None,
             space: None,
