@@ -9,7 +9,7 @@ Requires the engine checked out side by side (`../../insiculous_2d` — the Carg
 ```bash
 cargo run                     # play (the window is a fixed 800 x 600)
 cargo run --features editor   # play inside the engine's scene editor
-cargo test                    # 65 headless tests
+cargo test                    # run the headless suite
 ```
 
 The same build runs in the browser at [beinsiculous.com/playground/meatieroids/](https://beinsiculous.com/playground/meatieroids/): the game inside the editor, layout only — the rules are compiled in and nothing you change there persists.
