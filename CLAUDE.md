@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 cargo run                     # play the game
 cargo run --features editor   # run the game inside the engine's scene editor
 cargo build                   # compile check
-cargo test                    # run the 83 headless tests (17 in rock_tests.rs, 14 in ship_tests.rs, 8 in match_tests.rs, 16 in music_tests.rs, 10 in art_tests.rs, 7 in harness_tests.rs, 4 in spawning.rs, 4 in achievements.rs, 2 in title_screen_tests.rs, 1 in constants.rs)
+cargo test                    # run the headless suite
 cargo test <test_name>        # run a single test
 ```
 
@@ -52,7 +52,7 @@ This is a single-crate game (`insiculous_asteroids`, shown to players as **Meati
 
 **Paths:** `engine_core::game_root!()` anchors everything, so `cargo run` works from any cwd. Assets in `assets/` (`fonts/font.ttf`, the synced `sprites/`, the song under `ai/music/` and its bank under `soundfonts/`); achievements persist to `saves/asteroids_achievements.json`, input bindings to `saves/input_settings.json`.
 
-**Tests** are fully headless: `src/rock_tests.rs` (17 — spawning, splits, wrapping and rock physics), `src/ship_tests.rs` (14 — flight, pose and projectiles), `src/match_tests.rs` (8 — scoring, co-op and hit pairing), `src/music_tests.rs` (16 — the song through the harness's virtual clock, § Music below), `src/art_tests.rs` (10 — every measured number and clip against the synced sheets), `src/harness_tests.rs` (7 — the whole game through the engine's `GameHarness`, fixtures in `test_support.rs`), `src/title_screen_tests.rs` (2) + inline mods in `spawning.rs` (4), `achievements.rs` (4) and `constants.rs` (1). Pure functions (`integrate_ship`, `ship_pose`, `displayed_heading`, `wrap_position`, `split_spec`, `split_offset`, `split_velocity`, `resolve_hit_pairs`, `spawn_position`, `coop_over`, …) exist precisely so behavior can be pinned without a window — keep new rules in that shape.
+**Tests** are fully headless: `src/rock_tests.rs` (spawning, splits, wrapping and rock physics), `src/ship_tests.rs` (flight, pose and projectiles), `src/match_tests.rs` (scoring, co-op and hit pairing), `src/music_tests.rs` (the song through the harness's virtual clock, § Music below), `src/art_tests.rs` (every measured number and clip against the synced sheets), `src/harness_tests.rs` (the whole game through the engine's `GameHarness`, fixtures in `test_support.rs`), `src/title_screen_tests.rs` (the title art and its menu) + inline mods in `spawning.rs`, `achievements.rs` and `constants.rs`. Pure functions (`integrate_ship`, `ship_pose`, `displayed_heading`, `wrap_position`, `split_spec`, `split_offset`, `split_velocity`, `resolve_hit_pairs`, `spawn_position`, `coop_over`, …) exist precisely so behavior can be pinned without a window — keep new rules in that shape.
 
 ## The Deion Re-skin (Phase G): Meatieroids
 
