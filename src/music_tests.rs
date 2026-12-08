@@ -24,7 +24,7 @@ const BAR_TICKS: u64 = 2400;
 
 fn committed_song() -> SongData {
     let bytes = std::fs::read(asset_base().join(SONG_PATH)).expect("the song is committed");
-    SongData::from_smf(&bytes).expect("the song parses").0
+    SongData::from_smf(&bytes).expect("the song parses")
 }
 
 fn committed_sidecar() -> SongFile {
