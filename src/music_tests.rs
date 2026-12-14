@@ -394,11 +394,13 @@ fn the_song_plays_after_init_and_a_match_start_requests_it_into_an_empty_slot_or
     assert_eq!(harness.audio().song_label(), Some(own.as_str()), "an empty slot is requested into");
     hold_the_match(&mut harness);
     poll(&mut harness, DRAINED, "the song past its first beat", |harness| beats_into_the_song(harness) >= 1);
+    let seeks = conductor(&harness).reconstructions;
     harness.context(|game, ctx| game.start_game(ctx));
     hold_the_match(&mut harness);
     settle(&mut harness);
+    assert_eq!(conductor(&harness).reconstructions, seeks + 1, "the match start seeks the song to its top, once");
     let position = harness.audio().song_position().expect("playing");
-    assert_eq!((position.bar, position.beat), (0, 0), "a match begins at the top of Meteor Sizzle");
+    assert_eq!(position.bar, 0, "a match begins in Meteor Sizzle's first bar");
 }
 
 /// An asset folder holding every directory the game reads but `soundfonts/`, each a link to
