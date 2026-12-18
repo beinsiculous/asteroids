@@ -141,7 +141,7 @@ The game's moments, counts, source lifecycle and grid pulse remain unchanged.
   the shared engine builder. Bank<4MiB,MIDI<256KiB,five triggered slots,one layer/key.
   All assets preload on the web. Historical editor scores need their original
   bank/LICENSE restored separately from3f200b2, not retargeted to new synthesis.
-- Website release bundles use game `/games/meatieroids/v9/` and editor
+- Website release bundles use game `/games/meatieroids/v10/` and editor
   `/playground/asteroids/v8/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in

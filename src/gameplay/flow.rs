@@ -55,6 +55,10 @@ impl AsteroidsGame {
         self.spawn_wave(ctx.world);
         self.state = GameState::Playing;
         self.music.game.restart(ctx);
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Deion", "#3DFA7E"));
+        if self.mode == GameMode::TwoPlayerCoop {
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Cubert", "#F5C451"));
+        }
     }
 
     /// Build a fresh set of ships for the current mode, despawning any that

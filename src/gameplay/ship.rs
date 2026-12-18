@@ -254,6 +254,7 @@ impl AsteroidsGame {
         let (strength, radius) = GRID_IMPULSE_SHIP_DEATH;
         ripple_grid(ctx.world, pos, strength, radius);
         self.music.play(ctx, Moment::Crash);
+        ctx.emit_room_cue(&RoomCue::haptic(PlayerId(index as u8), "eliminate"));
 
         self.ships[index].lives = self.ships[index].lives.saturating_sub(1);
         self.ships[index].shot_streak = 0;
