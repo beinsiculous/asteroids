@@ -26,7 +26,7 @@ impl AsteroidsGame {
     /// the pause gate, not here. From game over, Action1 (Space / Enter / pad
     /// A) restarts and Menu bails to the title.
     pub(crate) fn handle_state_input(&mut self, ctx: &mut GameContext) {
-        let primary = ctx.players.just_activated_any(GameAction::Action1, ctx.input);
+        let primary = ctx.players.for_match(self.mode == GameMode::SinglePlayer).just_activated_any(GameAction::Action1, ctx.input);
         let menu = ctx.players.just_activated_any(GameAction::Menu, ctx.input);
         if let GameState::GameOver = &self.state {
             if primary {

@@ -162,15 +162,16 @@ impl AsteroidsGame {
     fn ship_input(&self, ctx: &GameContext, index: usize) -> (f32, bool, bool) {
         match self.mode {
             GameMode::SinglePlayer => {
-                let move_x = (ctx.players.move_x(PlayerId::P1, ctx.input)
-                    + ctx.players.move_x(PlayerId::P2, ctx.input))
+                let players = ctx.players.solo();
+                let move_x = (players.move_x(PlayerId::P1, ctx.input)
+                    + players.move_x(PlayerId::P2, ctx.input))
                 .clamp(-1.0, 1.0);
-                let thrust = ctx.players.move_y(PlayerId::P1, ctx.input) > 0.0
-                    || ctx.players.move_y(PlayerId::P2, ctx.input) > 0.0
-                    || ctx.players.is_active(PlayerId::P1, GameAction::MoveUp, ctx.input)
-                    || ctx.players.is_active(PlayerId::P2, GameAction::MoveUp, ctx.input);
-                let fire = ctx.players.just_activated(PlayerId::P1, GameAction::Action1, ctx.input)
-                    || ctx.players.just_activated(PlayerId::P2, GameAction::Action1, ctx.input);
+                let thrust = players.move_y(PlayerId::P1, ctx.input) > 0.0
+                    || players.move_y(PlayerId::P2, ctx.input) > 0.0
+                    || players.is_active(PlayerId::P1, GameAction::MoveUp, ctx.input)
+                    || players.is_active(PlayerId::P2, GameAction::MoveUp, ctx.input);
+                let fire = players.just_activated(PlayerId::P1, GameAction::Action1, ctx.input)
+                    || players.just_activated(PlayerId::P2, GameAction::Action1, ctx.input);
                 (-move_x, thrust, fire)
             }
             GameMode::TwoPlayerCoop => {
