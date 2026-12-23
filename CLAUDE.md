@@ -141,7 +141,13 @@ The game's moments, counts, source lifecycle and grid pulse remain unchanged.
   the shared engine builder. Bank<4MiB,MIDI<256KiB,five triggered slots,one layer/key.
   All assets preload on the web. Historical editor scores need their original
   bank/LICENSE restored separately from3f200b2, not retargeted to new synthesis.
-- Website release bundles use game `/games/meatieroids/v10/` and editor
+- **Settings:** the engine's shared `SettingsMenu` opens from the title row and from the pause
+  menu, both built from `settings_descriptor()` in `menu.rs`, which names what each
+  `GameAction` does here. `main.rs` and the non-editor half of `web_entry.rs` name the studio
+  slot and the `meatieroids` game slot. The title's Settings row answers to this machine's
+  devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
+  holds it.
+- Website release bundles use game `/games/meatieroids/v11/` and editor
   `/playground/asteroids/v8/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in

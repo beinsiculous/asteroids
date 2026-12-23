@@ -244,6 +244,8 @@ pub struct AsteroidsGame {
     /// Shared pause menu (Resume / Restart / Quit to Title). Only Playing is
     /// pausable; see the pause gate in `update_gameplay`.
     pub(crate) pause: PauseMenu,
+    /// The Settings menu the pause menu also carries, opened from the title screen.
+    pub(crate) settings_menu: SettingsMenu,
 
     /// F1 toggles magenta collider outlines over the art.
     pub(crate) debug_colliders: bool,
@@ -275,7 +277,8 @@ impl Default for AsteroidsGame {
             state: GameState::TitleScreen { selection: 0 },
             chaos_mode: ChaosMode::Normal,
             frame_count: 0,
-            pause: PauseMenu::new(),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()),
+            settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             debug_colliders: false,
             music: crate::music::Music::default(),
         }

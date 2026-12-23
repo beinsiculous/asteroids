@@ -32,6 +32,8 @@ mod saucer_tests;
 mod ship_tests;
 mod spawning;
 #[cfg(test)]
+mod settings_tests;
+#[cfg(test)]
 mod test_support;
 #[cfg(test)]
 mod title_screen_tests;
