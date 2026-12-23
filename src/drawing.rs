@@ -36,8 +36,21 @@ impl AsteroidsGame {
         // Control scheme, printed beneath the window.
         let rect = panel.panel_rect();
         let cx = ctx.window_size.x / 2.0;
-        ctx.ui.label_centered("P1 WASD + SPACE   -   P2 Arrows + ENTER", Vec2::new(cx, rect.y + rect.height + 24.0));
-        ctx.ui.label_centered("A/D rotate - W thrust - fire to shoot", Vec2::new(cx, rect.y + rect.height + 48.0));
+        for (row, player) in [PlayerId::P1, PlayerId::P2].into_iter().enumerate() {
+            let key = |action| ctx.players.prompt_label(player, action);
+            let line = format!(
+                "P{} {}/{} turn - {} thrust - {} fire",
+                row + 1,
+                key(GameAction::MoveLeft),
+                key(GameAction::MoveRight),
+                key(GameAction::MoveUp),
+                key(GameAction::Action1),
+            );
+            ctx.ui.label_centered(&line, Vec2::new(cx, rect.y + rect.height + 24.0 * (row + 1) as f32));
+        }
+        if self.settings_menu.is_open() {
+            self.settings_menu.draw_in_context(ctx, &style);
+        }
     }
 
     fn draw_mode_select(&self, ctx: &mut GameContext, selection: u8) {
@@ -101,12 +114,15 @@ impl AsteroidsGame {
             let panel = MenuPanel::new("OUT OF SHIPS", Vec2::new(cx, cy), 400.0, 2);
             let mut y = panel.begin(ctx.ui, &style);
             y = panel.line(ctx.ui, y, &self.final_score_line(), &style);
-            panel.line(ctx.ui, y, "SPACE or ENTER to play again", &style);
+            let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
+            let fire = |player| players.prompt_label(player, GameAction::Action1);
+            let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
+            panel.line(ctx.ui, y, &again, &style);
             panel.hint(ctx.ui, "ESC for title screen", &style);
         }
 
         if self.pause.is_active() {
-            self.pause.draw(ctx.ui, ctx.window_size, &self.menu_style());
+            self.pause.draw_with_settings(ctx, &self.menu_style());
         }
     }
 

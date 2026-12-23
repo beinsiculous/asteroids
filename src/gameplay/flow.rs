@@ -26,7 +26,7 @@ impl AsteroidsGame {
     /// the pause gate, not here. From game over, Action1 (Space / Enter / pad
     /// A) restarts and Menu bails to the title.
     pub(crate) fn handle_state_input(&mut self, ctx: &mut GameContext) {
-        let primary = ctx.players.just_activated_any(GameAction::Action1, ctx.input);
+        let primary = ctx.players.for_match(self.mode == GameMode::SinglePlayer).just_activated_any(GameAction::Action1, ctx.input);
         let menu = ctx.players.just_activated_any(GameAction::Menu, ctx.input);
         if let GameState::GameOver = &self.state {
             if primary {
@@ -55,6 +55,10 @@ impl AsteroidsGame {
         self.spawn_wave(ctx.world);
         self.state = GameState::Playing;
         self.music.game.restart(ctx);
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Deion", "#3DFA7E"));
+        if self.mode == GameMode::TwoPlayerCoop {
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Cubert", "#F5C451"));
+        }
     }
 
     /// Build a fresh set of ships for the current mode, despawning any that

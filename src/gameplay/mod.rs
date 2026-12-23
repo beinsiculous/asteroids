@@ -43,7 +43,7 @@ impl AsteroidsGame {
     pub(crate) fn update_gameplay(&mut self, ctx: &mut GameContext) {
         // F1 toggles the collider debug overlay. Magenta outlines render on
         // top so any sprite-vs-collider mismatch is obvious.
-        if ctx.input.is_key_just_pressed(KeyCode::F1) {
+        if ctx.input.is_key_just_pressed(KeyCode::F1) && !self.pause.settings_open() {
             self.debug_colliders = !self.debug_colliders;
         }
 
@@ -52,7 +52,7 @@ impl AsteroidsGame {
         // overlay draws in the UI pass, and the engine holds the sprites and the
         // grid still.
         if self.state == GameState::Playing {
-            let action = self.pause.update(ctx.players, ctx.input, ctx.window_size);
+            let action = self.pause.update_with_settings(ctx);
             ctx.time_scale = self.pause.time_scale();
             match action {
                 PauseAction::Restart => { self.start_game(ctx); return; }
@@ -66,7 +66,7 @@ impl AsteroidsGame {
                 }
                 PauseAction::Idle => {}
             }
-            self.music.follow_pause(ctx, self.pause.is_active());
+            self.music.follow_pause(ctx, self.pause.is_active() && !self.pause.settings_open());
             if self.pause.is_active() {
                 self.emit_collider_overlay(ctx);
                 return;

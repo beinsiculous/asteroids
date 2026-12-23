@@ -12,6 +12,7 @@ pub(crate) enum TitleItem {
     OnePlayer,
     TwoPlayerCoop,
     Achievements,
+    Settings,
     Exit,
 }
 
@@ -23,11 +24,12 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerCoop,
     TitleItem::Achievements,
+    TitleItem::Settings,
     TitleItem::Exit,
 ];
 #[cfg(target_arch = "wasm32")]
 pub(crate) const TITLE_ITEMS: &[TitleItem] =
-    &[TitleItem::OnePlayer, TitleItem::TwoPlayerCoop, TitleItem::Exit];
+    &[TitleItem::OnePlayer, TitleItem::TwoPlayerCoop, TitleItem::Settings, TitleItem::Exit];
 
 /// Row index of `item` on this build's title menu (0 if absent — only
 /// reachable for rows this build offers, so the fallback is theoretical).
@@ -40,6 +42,7 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerCoop => "2 Player Co-op",
         TitleItem::Achievements => "Achievements",
+        TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
 }
@@ -65,8 +68,22 @@ pub(crate) fn mode_hint(mode: ChaosMode) -> &'static str {
     }
 }
 
+/// What the shared Settings menu shows for Meatieroids, from the title and from the pause menu.
+pub(crate) fn settings_descriptor() -> SettingsDescriptor {
+    SettingsDescriptor::new().with_player_count(2).with_actions([
+        ActionLabel::new(GameAction::MoveLeft, "settings.action.turn_left", "Turn Left"),
+        ActionLabel::new(GameAction::MoveRight, "settings.action.turn_right", "Turn Right"),
+        ActionLabel::new(GameAction::MoveUp, "settings.action.thrust", "Thrust"),
+        ActionLabel::new(GameAction::Action1, "settings.action.fire", "Fire"),
+    ])
+}
+
 impl AsteroidsGame {
     pub(crate) fn update_title_input(&mut self, ctx: &mut GameContext, selection: u8) {
+        if self.settings_menu.is_open() {
+            self.settings_menu.update(ctx);
+            return;
+        }
         let input = MenuInput::read(ctx.input);
         let mouse = title_layout("", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU)
             .panel
@@ -82,6 +99,9 @@ impl AsteroidsGame {
         self.state = GameState::TitleScreen { selection };
 
         if input.confirm || mouse.clicked.is_some() {
+            // A Party Room guest steers these menus too, but the host's own preferences
+            // answer to the devices on this machine only.
+            let local_confirm = MenuInput::read_local_title_confirm(ctx.input) || mouse.clicked.is_some();
             match TITLE_ITEMS[selection as usize] {
                 TitleItem::OnePlayer => {
                     self.mode = GameMode::SinglePlayer;
@@ -92,6 +112,12 @@ impl AsteroidsGame {
                     self.state = GameState::ModeSelect { selection: 0 };
                 }
                 TitleItem::Achievements => self.state = GameState::Achievements,
+                TitleItem::Settings if local_confirm => {
+                    self.settings_menu.open();
+                    // From this frame on, so the editor's own shortcuts never act behind it.
+                    ctx.request_modal_input_capture();
+                }
+                TitleItem::Settings => {}
                 TitleItem::Exit => ctx.request_exit(),
             }
         }
