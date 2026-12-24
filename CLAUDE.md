@@ -147,8 +147,8 @@ The game's moments, counts, source lifecycle and grid pulse remain unchanged.
   slot and the `meatieroids` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- Website release bundles use game `/games/meatieroids/v12/` and editor
-  `/playground/asteroids/v8/`. The matching site content and bundles
+- Website release bundles use game `/games/meatieroids/v13/` and editor
+  `/playground/asteroids/v9/`. The matching site content and bundles
   are prepared in `insiculous_web`; its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
