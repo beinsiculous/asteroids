@@ -53,6 +53,9 @@ impl AsteroidsGame {
         // grid still.
         if self.state == GameState::Playing {
             let action = self.pause.update_with_settings(ctx);
+            if self.pause.take_players_request() {
+                self.open_players(ctx, engine_core::players_menu::Entry::Pause(self.human_pilots()));
+            }
             ctx.time_scale = self.pause.time_scale();
             match action {
                 PauseAction::Restart => { self.start_game(ctx); return; }
@@ -113,7 +116,7 @@ impl AsteroidsGame {
 
     /// Outline every collider in bright magenta while F1 is on — the only line-buffer
     /// work the game owns, drawn over the art.
-    fn emit_collider_overlay(&self, ctx: &mut GameContext) {
+    pub(crate) fn emit_collider_overlay(&self, ctx: &mut GameContext) {
         if self.debug_colliders {
             debug::draw_colliders(ctx.world, ctx.lines, DEBUG_COLLIDER_COLOR, DEBUG_COLLIDER_EMISSIVE);
         }

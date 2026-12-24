@@ -242,16 +242,17 @@ impl AsteroidsGame {
         let crash = spawn_effect(ctx.world, &Effect {
             name: "Crash",
             spec: art.sheet,
-            sheet: self.sheets.funk(pilot),
+            sheet: &self.sheets.pans[index],
             depth: art.depth,
             clip: CRASH,
             position: pos,
             rotation: displayed_heading(self.ships[index].heading) as f32 * HEADING_STEP,
         });
+        self.ships[index].crash = Some(crash);
         self.transient_visuals.push(crash);
 
         let theme = ChaosTheme::for_mode(self.chaos_mode);
-        ctx.particles.spawn_burst(pos, &effects::ship_death_burst(art.burst_color, &theme, self.tex_id));
+        effects::ship_death_burst(ctx.particles, pos, art.burst_color, &theme, self.tex_id);
         let (strength, radius) = GRID_IMPULSE_SHIP_DEATH;
         ripple_grid(ctx.world, pos, strength, radius);
         self.music.play(ctx, Moment::Crash);

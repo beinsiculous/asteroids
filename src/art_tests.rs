@@ -56,7 +56,6 @@ fn farthest_reach(image: &RgbaImage, spec: &SheetSpec, frames: &[u32], centre: V
         .fold(0.0, f32::max)
 }
 
-const FUNKS: [&SheetSpec; 2] = [&FLYING_FUNK, &FLYING_FUNK_PLAYER_TWO];
 const SIZES: [AsteroidSize; 3] = [AsteroidSize::Large, AsteroidSize::Medium, AsteroidSize::Small];
 
 /// Every sheet the game draws, with the clips it types and which of them play once.
@@ -64,10 +63,10 @@ fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str
     let headings: Vec<&str> = IDLE_HEADINGS.iter().chain(THRUST_HEADINGS.iter()).copied()
         .chain([CRASH]).collect();
     let mut sheets: Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str>)> =
-        FUNKS.iter().map(|&spec| (spec, headings.clone(), vec![CRASH])).collect();
+        pans().map(|spec| (spec, headings.clone(), vec![CRASH])).collect();
     sheets.extend(SIZES.map(|size| (size.art().sheet, vec![IDLE, ATTACK, DIE], vec![ATTACK, DIE])));
-    sheets.push((&ICICLE, vec![FLY], vec![]));
-    sheets.push((&ICE_CHIP, vec![FLY], vec![]));
+    sheets.push((&BLACK_PEPPER, vec![FLY], vec![]));
+    sheets.push((&WHITE_PEPPER, vec![FLY], vec![]));
     sheets.push((&CAKE_SAUCER, vec![FLY], vec![]));
     sheets.push((&BURNT_CRUMB, vec![FLY], vec![]));
     sheets.push((&SPACE, vec![IDLE], vec![]));
@@ -108,7 +107,7 @@ fn every_clip_the_game_types_is_declared_and_plays_as_drawn() {
 
 #[test]
 fn every_drawn_heading_holds_two_frames_at_the_pose_rates() {
-    for spec in FUNKS {
+    for spec in pans() {
         let sheet = sidecar(spec).sheet;
         for (clips, seconds) in [(&IDLE_HEADINGS, IDLE_FRAME_SECONDS), (&THRUST_HEADINGS, THRUST_FRAME_SECONDS)] {
             for clip in clips {
@@ -120,12 +119,12 @@ fn every_drawn_heading_holds_two_frames_at_the_pose_rates() {
     }
 }
 
-/// The Funk turns about its cell's centre: heading k + 8 is heading k turned half a turn,
+/// The pan turns about its cell's centre: heading k + 8 is heading k turned half a turn,
 /// so its opaque box is k's box turned about the pivot. A pivot off the centre by d
 /// would move the turned box by 2d.
 #[test]
-fn both_funks_turn_about_the_cell_centre() {
-    for spec in FUNKS {
+fn every_pan_and_mitt_turns_about_the_cell_centre() {
+    for spec in pans() {
         assert_eq!(spec.sprite_offset(), Vec2::ZERO, "{}: the hull's box is centred on the cell", spec.path);
         let image = pixels(spec);
         let centre = spec.cell * 0.5;
@@ -147,11 +146,11 @@ fn both_funks_turn_about_the_cell_centre() {
     }
 }
 
-/// A shot leaves just past the spout: the spout's tip reaches `FUNK_SPOUT_REACH` along
-/// every heading, and nothing of the ship reaches past `FUNK_REACH`, its wrap margin.
+/// A shot leaves just past the spout: the spout's tip reaches `PAN_SPOUT_REACH` along
+/// every heading, and nothing of the ship reaches past `PAN_REACH`, its wrap margin.
 #[test]
 fn the_spout_and_the_plume_reach_what_the_game_measured() {
-    for spec in FUNKS {
+    for spec in pans() {
         let image = pixels(spec);
         let centre = spec.cell * 0.5;
         for (index, clip) in IDLE_HEADINGS.iter().enumerate() {
@@ -161,34 +160,55 @@ fn the_spout_and_the_plume_reach_what_the_game_measured() {
                 .flat_map(|frame| opaque_pixels(&image, spec, frame))
                 .map(|pixel| (pixel - centre).dot(direction))
                 .fold(f32::MIN, f32::max);
-            assert!((FUNK_SPOUT_REACH - 1.0..=FUNK_SPOUT_REACH).contains(&tip), "{} {clip}: the spout reaches {tip}", spec.path);
+            assert!((PAN_SPOUT_REACH - 1.0..=PAN_SPOUT_REACH).contains(&tip), "{} {clip}: the spout reaches {tip}", spec.path);
         }
         let flying: Vec<u32> = IDLE_HEADINGS.iter().chain(THRUST_HEADINGS.iter())
             .flat_map(|clip| frames(spec, clip)).collect();
         let reach = farthest_reach(&image, spec, &flying, centre);
-        assert!(reach <= FUNK_REACH && reach > FUNK_REACH - 1.0, "{}: the ship reaches {reach}", spec.path);
-        const { assert!(MUZZLE_OFFSET > FUNK_SPOUT_REACH, "a shot leaves clear of the spout") };
+        assert!(reach <= PAN_REACH && reach > PAN_REACH - 1.0, "{}: the ship reaches {reach}", spec.path);
+        const { assert!(MUZZLE_OFFSET > PAN_SPOUT_REACH, "a shot leaves clear of the spout") };
     }
 }
 
 #[test]
-fn player_twos_funk_has_player_ones_mask_in_every_frame() {
-    let (one, two) = (pixels(&FLYING_FUNK), pixels(&FLYING_FUNK_PLAYER_TWO));
-    assert_eq!(one.dimensions(), two.dimensions());
-    let frame_count = (one.width() / 64) * (one.height() / 64);
-    for frame in 0..frame_count {
-        assert_eq!(
-            opaque_pixels(&one, &FLYING_FUNK, frame), opaque_pixels(&two, &FLYING_FUNK_PLAYER_TWO, frame),
-            "frame {frame}'s silhouettes differ",
-        );
+fn every_pan_fits_the_same_animation_and_only_alters_the_handle_when_equipped() {
+    let reference = sidecar(&SKILLET).sheet;
+    for spec in pans() {
+        let sheet = sidecar(spec).sheet;
+        assert_eq!(sheet.grid, reference.grid);
+        assert_eq!(sheet.clips, reference.clips);
     }
-    assert_ne!(one.as_raw(), two.as_raw(), "player 2's Funk is recoloured");
+    for (bare, spec) in PAN_ART.iter().flat_map(|pan| {
+        pan.gear.iter().map(|(_, sheet)| (&pan.bare, sheet))
+    }) {
+        let (plain, dressed) = (pixels(bare), pixels(spec));
+        for (heading, clip) in IDLE_HEADINGS.iter().chain(THRUST_HEADINGS.iter()).enumerate() {
+            let angle = heading as f32 * std::f32::consts::TAU / HEADINGS as f32;
+            let direction = Vec2::new(angle.cos(), -angle.sin());
+            for frame in frames(spec, clip) {
+                let columns = plain.width() / 64;
+                let mut changes = 0;
+                for row in 0..64 {
+                    for column in 0..64 {
+                        let pixel = (frame % columns * 64 + column, frame / columns * 64 + row);
+                        if plain[pixel] != dressed[pixel] {
+                            let offset = Vec2::new(column as f32 - 31.5, row as f32 - 31.5);
+                            assert!((-26.0..-13.0).contains(&offset.dot(direction)));
+                            assert!(offset.perp_dot(direction).abs() < 9.0);
+                            changes += 1;
+                        }
+                    }
+                }
+                assert!(changes > 60, "{} {clip} loses its mitt", spec.path);
+            }
+        }
+    }
 }
 
 /// The crash is drawn nose east about the same pivot, and ends empty.
 #[test]
 fn the_crash_ends_empty() {
-    for spec in FUNKS {
+    for spec in pans() {
         let image = pixels(spec);
         let crash = frames(spec, CRASH);
         assert_eq!(crash.len(), 6);
@@ -237,7 +257,7 @@ fn each_meatieroid_body_is_its_collider_circle() {
 
 #[test]
 fn the_shots_boxes_are_their_fly_frames() {
-    for spec in [&ICICLE, &ICE_CHIP] {
+    for spec in [&BLACK_PEPPER, &WHITE_PEPPER] {
         let image = pixels(spec);
         let measured = frames(spec, FLY).into_iter()
             .filter_map(|frame| frame_box(&image, spec, frame))
@@ -247,10 +267,10 @@ fn the_shots_boxes_are_their_fly_frames() {
         let half_long_side = (spec.bounds.1 - spec.bounds.0).max_element() * 0.5;
         assert!(SHOT_REACH >= half_long_side, "{}: a shot wraps before it is off the field", spec.path);
     }
-    // The icicle is drawn tip up: its top row is narrower than its bottom.
-    let image = pixels(&ICICLE);
-    let pixels_on = |row: f32| opaque_pixels(&image, &ICICLE, 0).into_iter().filter(|pixel| pixel.y == row).count();
-    assert!(pixels_on(ICICLE.bounds.0.y + 0.5) < pixels_on(ICICLE.bounds.1.y - 0.5), "the icicle points up");
+    // The peppercorn leads its thin trail.
+    let image = pixels(&BLACK_PEPPER);
+    let pixels_on = |row: f32| opaque_pixels(&image, &BLACK_PEPPER, 0).into_iter().filter(|pixel| pixel.y == row).count();
+    assert!(pixels_on(BLACK_PEPPER.bounds.0.y + 0.5) > pixels_on(BLACK_PEPPER.bounds.1.y - 0.5), "the peppercorn leads its trail");
 }
 
 /// The stars sit on a transparent ground, so the grid and the night show between them.

@@ -12,6 +12,7 @@ pub(crate) enum TitleItem {
     OnePlayer,
     TwoPlayerCoop,
     Achievements,
+    Players,
     Settings,
     Exit,
 }
@@ -24,12 +25,13 @@ pub(crate) const TITLE_ITEMS: &[TitleItem] = &[
     TitleItem::OnePlayer,
     TitleItem::TwoPlayerCoop,
     TitleItem::Achievements,
+    TitleItem::Players,
     TitleItem::Settings,
     TitleItem::Exit,
 ];
 #[cfg(target_arch = "wasm32")]
 pub(crate) const TITLE_ITEMS: &[TitleItem] =
-    &[TitleItem::OnePlayer, TitleItem::TwoPlayerCoop, TitleItem::Settings, TitleItem::Exit];
+    &[TitleItem::OnePlayer, TitleItem::TwoPlayerCoop, TitleItem::Players, TitleItem::Settings, TitleItem::Exit];
 
 /// Row index of `item` on this build's title menu (0 if absent — only
 /// reachable for rows this build offers, so the fallback is theoretical).
@@ -42,6 +44,7 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerCoop => "2 Player Co-op",
         TitleItem::Achievements => "Achievements",
+        TitleItem::Players => "Players",
         TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
@@ -61,7 +64,7 @@ pub(crate) fn achievements_panel(title: &str, window_size: Vec2) -> MenuPanel {
 /// One-line description of what each chaos mode means in this game.
 pub(crate) fn mode_hint(mode: ChaosMode) -> &'static str {
     match mode {
-        ChaosMode::Normal => "The classic belt. Meatballs split, you drift.",
+        ChaosMode::Normal => "Meatballs split. Your Frying Saucer drifts.",
         ChaosMode::Insane => "Meatballs fly 60% faster and mercy is brief.",
         ChaosMode::Ridiculous => "Big meatballs burst into three - and bring a friend.",
         ChaosMode::Insiculous => "Triple bursts, extra meatballs, everything faster.",
@@ -112,6 +115,10 @@ impl AsteroidsGame {
                     self.state = GameState::ModeSelect { selection: 0 };
                 }
                 TitleItem::Achievements => self.state = GameState::Achievements,
+                TitleItem::Players if local_confirm => {
+                    self.open_players(ctx, engine_core::players_menu::Entry::Title);
+                }
+                TitleItem::Players => {}
                 TitleItem::Settings if local_confirm => {
                     self.settings_menu.open();
                     // From this frame on, so the editor's own shortcuts never act behind it.

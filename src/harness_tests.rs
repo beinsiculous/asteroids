@@ -133,12 +133,12 @@ fn a_lost_life_crashes_where_the_ship_was_and_respawns_facing_up() {
     assert!(position_of(&harness, ship).length() < 1.0, "the ship respawns at the centre");
 }
 
-/// Player 2 flies the second Funk and fires ice chips; player 1 the first and icicles.
+/// Each pilot keeps a distinct entity identity when both wear the same pan.
 #[test]
-fn coop_ships_fly_their_pilots_funks() {
+fn coop_ships_keep_their_seat_identity() {
     let mut harness = empty_field(GameMode::TwoPlayerCoop, ChaosMode::Normal);
     harness.step(FRAME, &[]);
-    for (index, pilot) in [(0, Pilot::Deion), (1, Pilot::Cubert)] {
+    for (index, pilot) in [(0, Pilot::One), (1, Pilot::Two)] {
         let ship = harness.game().ships[index].entity.expect("alive");
         let name = harness.world().get::<Name>(ship).map(|name| name.as_str().to_string());
         assert_eq!(name.as_deref(), Some(pilot.art().name));

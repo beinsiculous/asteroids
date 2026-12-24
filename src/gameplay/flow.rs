@@ -55,14 +55,14 @@ impl AsteroidsGame {
         self.spawn_wave(ctx.world);
         self.state = GameState::Playing;
         self.music.game.restart(ctx);
-        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Deion", "#3DFA7E"));
+        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Pilot", "#3DFA7E"));
         if self.mode == GameMode::TwoPlayerCoop {
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Cubert", "#F5C451"));
+            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Pilot", "#F5C451"));
         }
     }
 
     /// Build a fresh set of ships for the current mode, despawning any that
-    /// linger from a previous match. Each gets its pilot's Funk, its own spawn
+    /// linger from a previous match. Each gets its pilot's pan, its own spawn
     /// point and heading, and a full count of lives.
     pub(crate) fn spawn_ships(&mut self, world: &mut World) {
         let stale: Vec<EntityId> =

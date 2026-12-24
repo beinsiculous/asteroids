@@ -210,7 +210,7 @@ fn thrust_moves_the_real_ship_body_along_its_heading() {
     const { assert!(SPLIT_SPREAD * 2.0 < PI) };
 }
 
-/// Each shot is turned once, at spawn, to its flight: the drawn icicle points up, so its
+/// Each shot is turned once, at spawn, to its flight: the drawn peppercorn points up, so its
 /// turn is the velocity's bearing less a quarter turn. Its locked body flies straight, so
 /// physics never sees the rotation change, and no shot in flight is ever pushed back
 /// into rapier as an outside edit — which would teleport it.

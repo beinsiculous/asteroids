@@ -294,7 +294,7 @@ impl AsteroidsGame {
         let mut targets: Vec<(EntityId, f32)> = Vec::new();
         for ship in &self.ships {
             if let Some(entity) = ship.entity {
-                targets.push((entity, FUNK_REACH));
+                targets.push((entity, PAN_REACH));
             }
             targets.extend(ship.bullets.iter().map(|&b| (b, SHOT_REACH)));
         }

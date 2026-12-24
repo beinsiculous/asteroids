@@ -1,4 +1,4 @@
-//! Meatieroids — game crate: asteroids, re-skinned as Deion's Flying Funk among the
+//! Meatieroids — game crate: the Frying Saucer among the
 //! roided-out meatballs.
 //!
 //! The library owns the whole game (`AsteroidsGame` + its `Game` impl) so both
@@ -38,6 +38,10 @@ mod test_support;
 #[cfg(test)]
 mod title_screen_tests;
 mod types;
+mod wardrobe;
+#[cfg(test)]
+mod wardrobe_tests;
+mod pilot_labels;
 
 #[cfg(target_arch = "wasm32")]
 mod web_entry;
@@ -103,14 +107,14 @@ impl Game for AsteroidsGame {
         // Every sheet's path and cell is in `art.rs`; each PNG and its `.sheet.ron`
         // sidecar is a synced copy under `assets/sprites/`.
         let sheets = &mut self.sheets;
+        let skillet = load_sheet(ctx.assets, &SKILLET);
+        sheets.pans = [skillet.clone(), skillet];
         for (field, spec) in [
-            (&mut sheets.flying_funk, &FLYING_FUNK),
-            (&mut sheets.flying_funk_player_two, &FLYING_FUNK_PLAYER_TWO),
             (&mut sheets.meatieroid_large, &MEATIEROID_LARGE),
             (&mut sheets.meatieroid_medium, &MEATIEROID_MEDIUM),
             (&mut sheets.meatieroid_small, &MEATIEROID_SMALL),
-            (&mut sheets.icicle, &ICICLE),
-            (&mut sheets.ice_chip, &ICE_CHIP),
+            (&mut sheets.black_pepper, &BLACK_PEPPER),
+            (&mut sheets.white_pepper, &WHITE_PEPPER),
             (&mut sheets.cake_saucer, &CAKE_SAUCER),
             (&mut sheets.burnt_crumb, &BURNT_CRUMB),
             (&mut sheets.space, &SPACE),
@@ -121,6 +125,7 @@ impl Game for AsteroidsGame {
         // The stars and the grid stay up under the menus. Ships, meatieroids and shots
         // spawn fresh in `start_game()` — the ship count depends on the mode the player
         // picks, and dead ships are despawned mid-match.
+        self.wardrobe = Some(wardrobe::load(ctx, &self.sheets));
         self.space = Some(spawn_space(ctx.world, &self.sheets.space));
         self.backdrop = Some(spawn_backdrop(ctx.world, &ChaosTheme::for_mode(self.chaos_mode)));
         self.music.game.start(ctx);
@@ -131,6 +136,14 @@ impl Game for AsteroidsGame {
         self.frame_count = self.frame_count.wrapping_add(1);
         self.music.update(ctx);
 
+        if self.update_players(ctx) {
+            if self.pause.is_active() {
+                ctx.time_scale = self.pause.time_scale();
+                self.emit_collider_overlay(ctx);
+            }
+            self.draw_ui(ctx);
+            return;
+        }
         match self.state.clone() {
             GameState::TitleScreen { selection } => self.update_title_input(ctx, selection),
             GameState::ModeSelect { selection } => self.update_mode_select_input(ctx, selection),
