@@ -149,7 +149,7 @@ The game's moments, counts, source lifecycle and grid pulse remain unchanged.
   slot and the `meatieroids` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- The game bundle uses `/games/meatieroids/v14/`. Local editor builds with the
+- The game bundle uses `/games/meatieroids/v15/`. Local editor builds with the
   pan sheets reserve `/playground/asteroids/v10/`. Studio keeps its current
   editor and matching assets together at `/playground/asteroids/v9/` until
   the editor is refreshed separately. The matching site content and bundles

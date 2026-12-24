@@ -26,6 +26,8 @@ The same build runs in the browser at [beinsiculous.com/playground/meatieroids/]
 
 ## Controls
 
+On a touch screen the controls are on the screen: left and right, Thrust and Fire, beside Menu, which pauses or goes back. Tap a menu row to choose it.
+
 | Action | P1 keyboard | P2 keyboard | Gamepad (per player) |
 |---|---|---|---|
 | Rotate | A / D | ← / → | Left stick / d-pad X |

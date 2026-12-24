@@ -42,7 +42,7 @@ impl AsteroidsGame {
 
     fn draw_title(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let layout = title_layout("MEATIEROIDS", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU);
+        let layout = title_layout("MEATIEROIDS", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale());
         draw_title_art(ctx.ui, ctx.window_size, &layout, self.title_art.as_ref());
         let panel = layout.panel;
         let mut y = panel.begin(ctx.ui, &style);
@@ -52,12 +52,13 @@ impl AsteroidsGame {
             } else { title_label(*item) };
             y = panel.item(ctx.ui, y, label, i as u8 == selection, &style);
         }
-        panel.hint(ctx.ui, "Navigate to move - SPACE/ENTER, (A), or click to select", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("Navigate to move - SPACE/ENTER, (A), or click to select", ""), &style);
 
-        // Control scheme, printed beneath the window.
+        // Control scheme, printed beneath the window; the on-screen controls name their own.
         let rect = panel.panel_rect();
         let cx = ctx.window_size.x / 2.0;
-        for (row, player) in [PlayerId::P1, PlayerId::P2].into_iter().enumerate() {
+        let players = [PlayerId::P1, PlayerId::P2].into_iter().filter(|_| !ctx.touch.is_shown());
+        for (row, player) in players.enumerate() {
             let key = |action| ctx.players.prompt_label(player, action);
             let line = format!(
                 "P{} {}/{} turn - {} thrust - {} fire",
@@ -76,7 +77,7 @@ impl AsteroidsGame {
 
     fn draw_mode_select(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let panel = mode_select_panel("SELECT CHAOS MODE", ctx.window_size);
+        let panel = mode_select_panel("SELECT CHAOS MODE", ctx.window_size, ctx.touch.menu_scale());
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &mode) in ChaosMode::ALL.iter().enumerate() {
             // Each entry glows in its chaos mode's banner color.
@@ -109,7 +110,7 @@ impl AsteroidsGame {
         draw_achievement_column(ctx, rect.x + 28.0, content_y, milestones_and_score);
         draw_achievement_column(ctx, cx + 14.0, content_y, skill);
 
-        panel.hint(ctx.ui, "ESC, SPACE, or click to go back", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("ESC, SPACE, or click to go back", "Tap to go back"), &style);
     }
 
     fn draw_gameplay(&self, ctx: &mut GameContext) {
@@ -120,14 +121,17 @@ impl AsteroidsGame {
 
         if self.state == GameState::GameOver {
             let style = self.menu_style();
-            let panel = MenuPanel::new("OUT OF SHIPS", Vec2::new(cx, cy), 400.0, 2);
+            let panel = MenuPanel::new("OUT OF SHIPS", Vec2::new(cx, cy), 400.0, 2).scaled(ctx.touch.menu_scale());
             let mut y = panel.begin(ctx.ui, &style);
             y = panel.line(ctx.ui, y, &self.final_score_line(), &style);
             let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
             let fire = |player| players.prompt_label(player, GameAction::Action1);
-            let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
+            let again = match ctx.touch.label(GameAction::Action1) {
+                Some(button) => format!("{button} to play again"),
+                None => format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2)),
+            };
             panel.line(ctx.ui, y, &again, &style);
-            panel.hint(ctx.ui, "ESC for title screen", &style);
+            panel.hint(ctx.ui, ctx.touch.wording("ESC for title screen", "Menu for title screen"), &style);
         }
 
         if self.pause.is_active() {

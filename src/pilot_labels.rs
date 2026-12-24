@@ -70,7 +70,7 @@ impl AsteroidsGame {
         let lower = wave.translate(Vec2::new(0., 23.));
         let theme = ChaosTheme::for_mode(self.chaos_mode);
         let pause = if self.state == GameState::Playing {
-            "ESC to pause"
+            ctx.touch.wording("ESC to pause", "")
         } else {
             ""
         };
