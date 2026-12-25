@@ -53,17 +53,95 @@ impl AsteroidsGame {
             let tags = pilot_tags(&ctx.game_ui_camera(), view, bottom, positions);
             markers::draw(ctx.ui, tags);
         }
+        let scaled = ctx.touch.menu_scale() > 1.0;
+        let base_size = ctx.touch.hud_font_size(16., 12.);
         // A drop shadow keeps the letters distinct when a bright grid line
         // passes behind them without obscuring flight near the top of the board.
         let label = |ui: &mut UIContext, text: &str, rect: Rect, align: TextAlign, color: Color| {
             let bounds = place(rect);
-            let size = 16. * scale;
+            let size = base_size * scale;
             let width = ui.measure_text_styled(text, size).x;
             let fitted = size * ((bounds.width - 4. * scale) / width.max(1.)).min(1.);
             let shadow = bounds.translate(Vec2::splat(scale));
             ui.label_in_bounds_styled(text, shadow, align, INK, fitted, 0.);
             ui.label_in_bounds_styled(text, bounds, align, color, fitted, 0.);
         };
+        if scaled {
+            let wave = Rect::new(290., 2., 220., 40.);
+            label(ctx.ui, &format!("WAVE {}", self.wave), wave, TextAlign::Center, LETTERS);
+            let theme = ChaosTheme::for_mode(self.chaos_mode);
+            if let Some(banner) = theme.banner_text {
+                let [red, green, blue, alpha] = theme.banner_color.to_array();
+                label(
+                    ctx.ui,
+                    banner,
+                    Rect::new(220., WIN_H - 36., 360., 34.),
+                    TextAlign::Center,
+                    Color::new(red, green, blue, alpha),
+                );
+            }
+            for index in 0..self.mode.player_count() {
+                let (score, lives) = self.ship_hud(index);
+                match self.mode {
+                    GameMode::SinglePlayer => {
+                        let pan = &self.sheets.pans[0];
+                        ctx.ui.image_region(
+                            place(Rect::new(0., 3., PORTRAIT, PORTRAIT)),
+                            pan.texture.id,
+                            Color::WHITE,
+                            pan.grid.uv_rect(0),
+                        );
+                        label(
+                            ctx.ui,
+                            &format!("SCORE {score}"),
+                            Rect::new(PORTRAIT, 2., 250., 40.),
+                            TextAlign::Left,
+                            LETTERS,
+                        );
+                        label(
+                            ctx.ui,
+                            &format!("SHIPS {lives}"),
+                            Rect::new(WIN_W - 260., 2., 244., 40.),
+                            TextAlign::Right,
+                            LETTERS,
+                        );
+                    }
+                    GameMode::TwoPlayerCoop => {
+                        let (left, align) = if index == 0 {
+                            (4., TextAlign::Left)
+                        } else {
+                            (WIN_W - 290., TextAlign::Right)
+                        };
+                        label(
+                            ctx.ui,
+                            &format!("P{} {score}  SHIPS {lives}", index + 1),
+                            Rect::new(left, 2., 286., 40.),
+                            align,
+                            LETTERS,
+                        );
+                    }
+                }
+                if let Some(name) = self
+                    .wardrobe
+                    .as_ref()
+                    .and_then(|pilots| pilots.label(index))
+                {
+                    let (left, align) = if index == 0 {
+                        (8., TextAlign::Left)
+                    } else {
+                        (WIN_W - 216., TextAlign::Right)
+                    };
+                    engine_core::players_menu::names::draw_name(
+                        ctx.ui,
+                        &name,
+                        place(Rect::new(left, WIN_H - 34., 208., 30.)),
+                        align,
+                        LETTERS,
+                    );
+                }
+            }
+            return;
+        }
         // Both the lip and its seat marker pass through the bottom edge on
         // wrap. Keep captions in the same reserved band as the scores.
         let wave = Rect::new(COLUMN, 2., WAVE_WIDTH, 20.);

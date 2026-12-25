@@ -205,3 +205,60 @@ fn an_eliminated_ship_scores_but_never_earns_a_life_back() {
     let lives: Vec<u32> = game.ships.iter().map(|ship| ship.lives).collect();
     assert!(coop_over(&lives), "the match ends when the last flying ship goes down");
 }
+
+#[cfg(feature = "editor")]
+#[test]
+fn editor_stop_then_play_runs_two_clean_coop_cycles() {
+    use crate::types::GameState;
+    use editor_integration::EditorGame;
+    use engine_core::test_support::{GameHarness, InputEvent};
+
+    const FRAME: f32 = 1.0 / 60.0;
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    let config = crate::game_config(assets.to_str().expect("the asset path is UTF-8"));
+    let prefs = std::env::temp_dir().join("insiculous_asteroids_editor_stop_play_test.json");
+    let editor = EditorGame::new(AsteroidsGame::default()).with_prefs_path(prefs);
+    let mut harness = GameHarness::new(editor, config);
+    harness.step(FRAME, &[]);
+
+    let tap = |harness: &mut GameHarness<EditorGame<AsteroidsGame>>, key: KeyCode| {
+        harness.step(FRAME, &[InputEvent::KeyPressed(key)]);
+        harness.step(FRAME, &[InputEvent::KeyReleased(key)]);
+    };
+
+    for cycle in 1..=2 {
+        tap(&mut harness, KeyCode::F5);
+        harness.steps(2, FRAME);
+        assert_eq!(harness.game().inner().state, GameState::TitleScreen { selection: 0 }, "cycle {cycle}");
+        tap(&mut harness, KeyCode::ArrowDown);
+        tap(&mut harness, KeyCode::Enter);
+        tap(&mut harness, KeyCode::Enter);
+        harness.steps(4, FRAME);
+        assert_eq!(harness.game().inner().state, GameState::Playing, "cycle {cycle} entered match");
+        assert_eq!(harness.game().inner().ships.len(), 2, "cycle {cycle} spawned two ships");
+        for ship in &harness.game().inner().ships {
+            let entity = ship.entity.expect("live ship");
+            assert!(harness.world().validate_entity(&entity).is_ok());
+        }
+
+        harness.step(
+            FRAME,
+            &[
+                InputEvent::KeyPressed(KeyCode::ControlLeft),
+                InputEvent::KeyPressed(KeyCode::ShiftLeft),
+            ],
+        );
+        harness.step(FRAME, &[InputEvent::KeyPressed(KeyCode::KeyP)]);
+        harness.step(
+            FRAME,
+            &[
+                InputEvent::KeyReleased(KeyCode::KeyP),
+                InputEvent::KeyReleased(KeyCode::ShiftLeft),
+                InputEvent::KeyReleased(KeyCode::ControlLeft),
+            ],
+        );
+        harness.step(FRAME, &[]);
+        assert_eq!(harness.game().inner().state, GameState::TitleScreen { selection: 0 });
+        assert!(harness.game().inner().ships.is_empty());
+    }
+}
