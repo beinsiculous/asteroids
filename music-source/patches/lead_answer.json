@@ -2,27 +2,45 @@
   "name": "lead_answer",
   "sample_rate": 32000,
   "seed": 11802,
-  "gain": 0.22,
+  "gain": 0.2,
   "duration_seconds": 1.0,
   "pitch_tracking": true,
+  "envelope": {
+    "attack_seconds": 0.002,
+    "decay_seconds": 0.2,
+    "sustain_level": 0.0,
+    "release_seconds": 0.05
+  },
+  "oscillator_mode": "ring2",
   "oscillators": [
     {
       "waveform": "triangle",
       "start_frequency_hz": 440.0,
       "end_frequency_hz": 440.0,
-      "amplitude": 1.0
+      "amplitude": 0.85,
+      "detune_cents": 0.0
     },
     {
-      "waveform": "sine",
-      "start_frequency_hz": 880.0,
-      "end_frequency_hz": 880.0,
-      "amplitude": 0.25
+      "waveform": "sine3",
+      "start_frequency_hz": 440.0,
+      "end_frequency_hz": 440.0,
+      "amplitude": 0.72,
+      "detune_cents": 700.0
     }
   ],
-  "envelope": {
-    "attack_seconds": 0.001,
-    "decay_seconds": 0.19,
-    "sustain_level": 0.0,
-    "release_seconds": 0.05
+  "filter": {
+    "mode": "low_pass",
+    "cutoff_hz": 3200.0,
+    "envelope_amount": 1.1,
+    "resonance": 0.24,
+    "stages": 4,
+    "key_tracking": true,
+    "key_tracking_ratio": 0.6
+  },
+  "lfo": {
+    "rate_hz": 7.2,
+    "destination": "pitch",
+    "waveform": "sine",
+    "depth_cents": 18.0
   }
 }

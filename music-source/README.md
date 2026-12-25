@@ -15,27 +15,39 @@ Every pitched backing/cue uses F#/A/C#/E, avoiding semitone/tritone clashes in e
 section. Background EngineRoom/OrbitRiff/CometAnswer/Kick/Snare/Hat select no cue.
 Production BeatPulse, source ownership and gameplay remain unchanged.
 
-`meteor_sizzle.evil` and11original patchJSONs are editable MIDI Evil sources.
-**Explicitly running compose.py replaces manual project/patch edits.** The recipe
-is composition data, not another exporter or synthesizer.
+`meteor_sizzle.evil` and 8 original synth patch JSONs (plus built-in `maxwell`
+kick/snare and `chiptune` hat drum-kit instruments) are editable MIDI Evil
+sources. **Explicitly running compose.py replaces manual project/patch edits.**
+The recipe is composition data, not another exporter or synthesizer.
 
-All nine actions and legacy identifiers remain: timpani47 is a dry triangular shot;
-tuba58 is a low filtered saw impact/thrust; trombone57 a middle square impact;
-trumpet56 a bright octave triangle impact/reward; hit55 a low crash chord. Large,
-medium and small share the24-unit theme cursor. Sample voicing makes large one
-octave lower and small one octave higher, preserving pitch classes and map contracts.
-Thrust uses a short65tick note at velocity48, versus130tick theme impacts at118.
-Shots use120tick positional units at64. Crash/wave chords use400ticks; life is a
-short high240tick note. Menu remains a quieter counter-line. Drum is AtSongPosition
-and tiles every tick to76800; theme/surge/crash/fanfare/life/jam remain Loop, all Off.
-No shot cooldown/cap, thrust onset, source lifetime or event ordering changes.
+All nine actions and legacy identifiers remain: timpani47 is a `Ring2`
+(`FmCrystal` x `Pulse30`) pitch-swept plasma shot with waveshaper drive; tuba58
+is a `saw`+`noise` sub-rock impact/thrust voice (`220 Hz`); trombone57 is a
+`Ring` (`SquareTriangle` x `SawOdd`) metallic middle-rock shatter; trumpet56 is a
+bright octave `triangle`+`FmCrystal` chime (`880 Hz`); hit55 is a `saw` +
+`SquareTriangle` + `noise` crash chord with a beat-synced `SawUp` filter sweep
+and drive. Backing instruments use a hard-sync waveshaped `grit_bass`, a
+single-slave hard-sync `orbital_riff`, a `Ring2` `lead_answer`, `maxwell`
+`Reactor Kick` / `Lab Snare`, and `chiptune` `HH-CL 8b`. Large, medium and small
+share the 24-unit theme cursor. Sample voicing makes large one octave lower and
+small one octave higher, preserving pitch classes and map contracts. Thrust uses
+a short 65-tick note at velocity 48, versus 130-tick theme impacts at 118. Shots
+use 120-tick positional units at 64. Crash/wave chords use 400 ticks; life is a
+short high 240-tick note. Menu remains a quieter counter-line. Drum is
+AtSongPosition and tiles every tick to 76800; theme/surge/crash/fanfare/life/jam
+remain Loop, all Off. No shot cooldown/cap, thrust onset, source lifetime or
+event ordering changes.
 
-Render recipe: seed11800 plus instrument index,32000Hz,velocity127,mastergain0.8,
-720tick render gates. All44WAVs are finite exact-key samples; no offline resampling, loop points or truncation. Bank zones declare50ms release and
-0.42s longest gate (actual maximum400ticks=0.3125s; backing maximum360ticks).
-The sample gates last0.5625s plus50ms release:19600frames/0.6125s each. Five triggered
-slots (<8),one layer/key (<6),1,732,738-byte bank (<4MiB),14,010-byte MIDI (<256KiB).
-Measured peak backing is five voices. Every declared slot and exact key is validated.
+Render recipe: seed11800 plus instrument index, 32000 Hz, velocity127,
+mastergain0.8, 720-tick render gates. All 44 WAVs are finite exact-key samples;
+no offline resampling, loop points or truncation. Pitched bank zones declare
+50 ms release and 0.42 s longest gate (actual maximum 400 ticks = 0.3125 s;
+backing maximum 360 ticks); pitched sample gates last 0.5625 s plus 50 ms
+release (19600 frames / 0.6125 s each). Percussion zones match their natural
+one-shot lengths (`0.08/0.12`, `0.07/0.10`, `0.04/0.05`). Five triggered slots
+(<8), one layer/key (<6), 1,673,240-byte bank (<4MiB), 14,010-byte MIDI
+(<256KiB). Measured peak backing is five voices. Every declared slot and exact
+key is validated.
 
 ## Rebuild and install
 
@@ -118,5 +130,5 @@ its dev/main merges.
 
 ## Runtime SHA256
 
-- `ai/music/ai_meatieroids.mid`: `8de80ef59aa1a98b0e7faaf23ef58e04169d39fca77d65b89c5b1e820a873699`
-- `soundfonts/ai_meatieroids.sf2`: `fbf1ac84d6da60e92adeae52c6f0a683804a7a5fce177a5b478b156510786fba`
+- `ai/music/ai_meatieroids.mid`: `f4eb1e976212cb33939167663c24105817536ee08532ffe9aed808f5f96e1916`
+- `soundfonts/ai_meatieroids.sf2`: `5372db390df155e067e2d8fe3afbe4b95767362a40396d17961d2b9a0b713330`

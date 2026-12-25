@@ -14,43 +14,263 @@ def note(key, tick, duration=90, velocity=96):
     return dict(pitch=key, start_tick=tick, duration_ticks=duration, velocity=velocity)
 
 
+def osc(waveform, frequency=440.0, amplitude=1.0, detune_cents=0.0):
+    return dict(
+        waveform=waveform,
+        start_frequency_hz=frequency,
+        end_frequency_hz=frequency,
+        amplitude=amplitude,
+        detune_cents=detune_cents,
+    )
+
+
+def env(attack, decay, sustain, release=0.05):
+    return dict(
+        attack_seconds=attack,
+        decay_seconds=decay,
+        sustain_level=sustain,
+        release_seconds=release,
+    )
+
+
+def low_pass(cutoff_hz, envelope_amount, resonance, stages=4, key_tracking_ratio=0.6):
+    return dict(
+        mode='low_pass',
+        cutoff_hz=cutoff_hz,
+        envelope_amount=envelope_amount,
+        resonance=resonance,
+        stages=stages,
+        key_tracking=True,
+        key_tracking_ratio=key_tracking_ratio,
+    )
+
+
+def synth_patch(name, seed, gain, envelope, **extra):
+    patch = dict(
+        name=name,
+        sample_rate=32000,
+        seed=seed,
+        gain=gain,
+        duration_seconds=1.0,
+        pitch_tracking=True,
+        envelope=envelope,
+    )
+    patch.update(extra)
+    return patch
+
+
 def main():
-    specifications = [
-        ('grit_bass',0,'saw',0.27,0.15,True),
-        ('orbital_riff',1,'square',0.19,0.16,True),
-        ('lead_answer',2,'triangle',0.22,0.19,True),
-        ('meteor_kick',0,'sine',0.80,0.14,False),
-        ('meteor_snare',0,'noise',0.42,0.09,False),
-        ('orbit_hat',0,'noise',0.14,0.025,False),
-        ('dry_shot',47,'triangle',0.33,0.055,True),
-        ('heavy_rock',58,'saw',0.87,0.19,True),
-        ('middle_rock',57,'square',0.76,0.14,True),
-        ('bright_rock',56,'triangle',0.83,0.12,True),
-        ('ship_crash',55,'saw',0.90,0.24,True),
+    # Original NanoStudio-derived synthesis specs: keep exact MIDI programs, keys, and timings.
+    patch_specs = [
+        (
+            'grit_bass',
+            0,
+            synth_patch(
+                'grit_bass',
+                11800,
+                0.25,
+                env(0.002, 0.16, 0.10),
+                oscillator_mode='sync',
+                oscillators=[osc('saw', 440.0, 1.0)],
+                sync=dict(ratio=1.28, modulation_octaves=True, dc_block_hz=10.0),
+                filter=low_pass(1350.0, 1.3, 0.34, stages=4, key_tracking_ratio=0.75),
+                filter_envelope=env(0.002, 0.15, 0.12),
+                waveshaper=dict(drive=2.6, contour=0.0, level=0.62),
+            ),
+        ),
+        (
+            'orbital_riff',
+            1,
+            synth_patch(
+                'orbital_riff',
+                11801,
+                0.19,
+                env(0.002, 0.18, 0.16),
+                oscillator_mode='sync',
+                oscillators=[osc('saw', 440.0, 0.88)],
+                sync=dict(ratio=3.1, modulation_octaves=True, dc_block_hz=15.0),
+                filter=low_pass(2900.0, 1.25, 0.28, stages=4, key_tracking_ratio=0.55),
+                filter_envelope=env(0.003, 0.18, 0.20),
+                aux_envelope=dict(
+                    envelope=env(0.008, 0.16, 0.15),
+                    sync_ratio_depth=0.42,
+                ),
+            ),
+        ),
+        (
+            'lead_answer',
+            2,
+            synth_patch(
+                'lead_answer',
+                11802,
+                0.20,
+                env(0.002, 0.20, 0.0),
+                oscillator_mode='ring2',
+                oscillators=[
+                    osc('triangle', 440.0, 0.85),
+                    osc('sine3', 440.0, 0.72, detune_cents=700.0),
+                ],
+                filter=low_pass(3200.0, 1.1, 0.24, stages=4, key_tracking_ratio=0.6),
+                lfo=dict(
+                    rate_hz=7.2,
+                    destination='pitch',
+                    waveform='sine',
+                    depth_cents=18.0,
+                ),
+            ),
+        ),
+        (
+            'dry_shot',
+            47,
+            synth_patch(
+                'dry_shot',
+                11806,
+                0.95,
+                env(0.001, 0.085, 0.0),
+                oscillator_mode='ring2',
+                oscillators=[
+                    osc('fm_crystal', 440.0, 0.92),
+                    osc('pulse30', 440.0, 0.88, detune_cents=500.0),
+                ],
+                filter=low_pass(3400.0, 1.5, 0.30, stages=2, key_tracking_ratio=0.5),
+                aux_envelope=dict(
+                    envelope=env(0.001, 0.075, 0.0, release=0.04),
+                    pitch_depth_cents=-750.0,
+                ),
+                waveshaper=dict(drive=2.6, contour=0.0, level=0.88),
+            ),
+        ),
+        (
+            'heavy_rock',
+            58,
+            synth_patch(
+                'heavy_rock',
+                11807,
+                0.56,
+                env(0.002, 0.19, 0.0),
+                oscillator_mode='mix',
+                oscillators=[
+                    osc('saw', 220.0, 0.88),
+                    osc('noise', 220.0, 0.34),
+                ],
+                filter=low_pass(980.0, 1.6, 0.38, stages=4, key_tracking_ratio=0.7),
+                filter_envelope=env(0.002, 0.18, 0.0),
+                waveshaper=dict(drive=2.0, contour=0.0, level=0.70),
+            ),
+        ),
+        (
+            'middle_rock',
+            57,
+            synth_patch(
+                'middle_rock',
+                11808,
+                0.64,
+                env(0.002, 0.14, 0.0),
+                oscillator_mode='ring',
+                oscillators=[
+                    osc('square_triangle', 440.0, 0.86, detune_cents=700.0),
+                    osc('saw_odd', 440.0, 0.84),
+                ],
+                filter=low_pass(2100.0, 1.5, 0.34, stages=4, key_tracking_ratio=0.6),
+                filter_envelope=env(0.002, 0.14, 0.0),
+                waveshaper=dict(drive=1.6, contour=0.0, level=0.72),
+            ),
+        ),
+        (
+            'bright_rock',
+            56,
+            synth_patch(
+                'bright_rock',
+                11809,
+                0.66,
+                env(0.002, 0.18, 0.18),
+                oscillator_mode='mix',
+                oscillators=[
+                    osc('triangle', 880.0, 0.78),
+                    osc('fm_crystal', 880.0, 0.44, detune_cents=6.0),
+                ],
+                filter=low_pass(3600.0, 1.3, 0.28, stages=4, key_tracking_ratio=0.55),
+                aux_envelope=dict(
+                    envelope=env(0.012, 0.16, 0.0),
+                    pitch_depth_cents=220.0,
+                ),
+            ),
+        ),
+        (
+            'ship_crash',
+            55,
+            synth_patch(
+                'ship_crash',
+                11810,
+                0.48,
+                env(0.002, 0.28, 0.14),
+                oscillator_mode='mix',
+                oscillators=[
+                    osc('saw', 440.0, 0.64),
+                    osc('square_triangle', 440.0, 0.52, detune_cents=700.0),
+                    osc('noise', 440.0, 0.52),
+                ],
+                filter=low_pass(520.0, 2.6, 0.54, stages=4, key_tracking_ratio=0.5),
+                filter_envelope=env(0.003, 0.28, 0.15),
+                lfo=dict(
+                    rate_hz=2.67,
+                    beats_per_cycle=1.0,
+                    phase_sync='beat',
+                    destination='filter_cutoff',
+                    waveform='saw_up',
+                    filter_cutoff_depth=0.55,
+                ),
+                waveshaper=dict(drive=2.3, contour=0.0, level=0.74),
+            ),
+        ),
     ]
-    instruments=[]
-    for index,(name,program,waveform,gain,decay,pitched) in enumerate(specifications):
-        patch=dict(name=name,sample_rate=32000,seed=11800+index,gain=gain,
-                   duration_seconds=1.0,pitch_tracking=pitched,
-                   oscillators=[dict(waveform=waveform,start_frequency_hz=440.0 if pitched else 175.0,
-                                     end_frequency_hz=440.0 if pitched else 42.0,amplitude=1.0)],
-                   envelope=dict(attack_seconds=0.001,decay_seconds=decay,sustain_level=0.0,release_seconds=0.05))
-        # Octave voicing preserves shared cursor pitches while grading rock weight.
-        frequency={'heavy_rock':220.0,'bright_rock':880.0}.get(name,440.0)
+
+    for name, _, patch in patch_specs:
+        save(SOURCE / 'patches' / f'{name}.json', patch)
+
+    drum_specs = {
+        'meteor_kick': ('maxwell', 36, 0.72, 0.08, 0.12),
+        'meteor_snare': ('maxwell', 37, 0.52, 0.07, 0.10),
+        'orbit_hat': ('chiptune', 40, 0.24, 0.04, 0.05),
+    }
+
+    specifications = [
+        ('grit_bass', 0, True),
+        ('orbital_riff', 1, True),
+        ('lead_answer', 2, True),
+        ('meteor_kick', 0, False),
+        ('meteor_snare', 0, False),
+        ('orbit_hat', 0, False),
+        ('dry_shot', 47, True),
+        ('heavy_rock', 58, True),
+        ('middle_rock', 57, True),
+        ('bright_rock', 56, True),
+        ('ship_crash', 55, True),
+    ]
+    instruments = []
+    for name, program, pitched in specifications:
         if pitched:
-            patch['oscillators'][0]['start_frequency_hz']=frequency
-            patch['oscillators'][0]['end_frequency_hz']=frequency
-        if name in ('grit_bass','heavy_rock','middle_rock','ship_crash','orbital_riff'):
-            patch['filter']=dict(cutoff_hz={'grit_bass':1000.0,'heavy_rock':850.0,'middle_rock':1600.0,'ship_crash':1400.0,'orbital_riff':2400.0}[name],
-                                 envelope_amount=1.4,resonance=0.22,stages=2)
-        if name == 'grit_bass':
-            patch['waveshaper']=dict(drive=2.5,contour=0.0,level=0.65)
-        if name in ('bright_rock','lead_answer'):
-            patch['oscillators'].append(dict(waveform='sine',start_frequency_hz=frequency*2,end_frequency_hz=frequency*2,amplitude=0.25))
-        if name in ('meteor_snare','orbit_hat'):
-            patch['filter']=dict(mode='high_pass',cutoff_hz=1400.0 if name=='meteor_snare' else 6600.0,stages=1)
-        save(SOURCE/'patches'/f'{name}.json',patch)
-        instruments.append(dict(name=name,source=dict(type='synth',patch=f'patches/{name}.json'),midi_program=program,gain=1.0,pan=0.0))
+            instruments.append(
+                dict(
+                    name=name,
+                    source=dict(type='synth', patch=f'patches/{name}.json'),
+                    midi_program=program,
+                    gain=1.0,
+                    pan=0.0,
+                )
+            )
+        else:
+            kit_name, base_note, gain, _, _ = drum_specs[name]
+            instruments.append(
+                dict(
+                    name=name,
+                    source=dict(type='drum_kit', kit=kit_name, base_note=base_note),
+                    midi_program=program,
+                    gain=gain,
+                    pan=0.0,
+                )
+            )
+
     tracks=[dict(name=name,instrument=instrument,notes=[]) for name,instrument in
             [('EngineRoom',0),('OrbitRiff',1),('CometAnswer',2),('Kick',3),('Snare',4),('Hat',5),
              ('theme',7),('drum',6),('surge',7),('crash',10),('fanfare',9),('life',9),('jam',9)]]
@@ -105,7 +325,7 @@ def main():
                  master_gain=0.8,instruments=instruments,tracks=tracks)
     (SOURCE/'meteor_sizzle.evil').write_text(json.dumps(project,separators=(',',':'))+'\n')
     presets,renders=[],[]
-    for index,(name,program,_,_,_,pitched) in enumerate(specifications):
+    for index,(name,program,pitched) in enumerate(specifications):
         keys={entry['pitch'] for track in tracks if track['instrument']==index for entry in track['notes']}
         if index in (8,9):
             keys.update(entry['pitch'] for entry in tracks[6]['notes'])
@@ -113,7 +333,14 @@ def main():
         for key in sorted(keys):
             filename=f'rendered/{name}_{key}.wav'
             renders.append(dict(instrument=index,key=key,ticks=720,wav=filename))
-            zones.append(dict(wav=filename,keys=[key,key],root=key,release_seconds=0.05,longest_note_seconds=0.42))
+            if pitched:
+                longest_note_seconds = 0.42
+                release_seconds = 0.05
+            else:
+                _, _, _, longest_note_seconds, release_seconds = drum_specs[name]
+            zones.append(dict(wav=filename,keys=[key,key],root=key,
+                              release_seconds=release_seconds,
+                              longest_note_seconds=longest_note_seconds))
         if pitched:
             presets.append(dict(name=name,bank=0,program=program,zones=zones))
         else:
