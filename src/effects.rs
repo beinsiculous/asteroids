@@ -1,6 +1,6 @@
 //! Visual effect presets — particle configs.
 //!
-//! Centralizes the look of each event (a meatieroid busted, a Funk crashed) so
+//! Centralizes the look of each event (a meatieroid busted, a pan crashed) so
 //! tuning happens in one place. The drawn one-shots (`die`, `crash`) play beside
 //! these; the deforming grid is the engine's `GridBackdrop`.
 
@@ -42,16 +42,29 @@ pub(crate) fn saucer_break_burst(theme: &ChaosTheme, tex: u32) -> ParticleConfig
         .with_texture(tex)
 }
 
-/// A big blowout in the Funk's own colour when it goes down.
-pub(crate) fn ship_death_burst(color: Vec4, theme: &ChaosTheme, tex: u32) -> ParticleConfig {
+/// Scatter sparks outside the crash pose so the broken pan and its mitt stay visible.
+pub(crate) fn ship_death_burst(
+    particles: &mut ParticleManager,
+    center: Vec2,
+    color: Vec4,
+    theme: &ChaosTheme,
+    texture: u32,
+) {
+    const ARCS: usize = 14;
+    const STEP: f32 = std::f32::consts::TAU / ARCS as f32;
     let count = (70.0 * theme.particle_count_mult).round() as usize;
-    ParticleConfig::burst(count)
+    let mut burst = ParticleConfig::burst(count / ARCS)
         .with_lifetime(0.35, 1.0)
         .with_speed(120.0, 480.0)
-        .with_direction(Vec2::Y, std::f32::consts::PI) // full circle
-        .with_color(color, Vec4::new(color.x, color.y, color.z, 0.0))
-        .with_scale(8.0, 0.5)
+        .with_color(color, color.with_w(0.0))
+        .with_scale(5.0, 0.5)
         .with_drag(1.8)
-        .with_emissive(2.8)
-        .with_texture(tex)
+        .with_emissive(1.6)
+        .with_texture(texture);
+    for arc in 0..ARCS {
+        burst.count = count / ARCS + usize::from(arc < count % ARCS);
+        let direction = Vec2::from_angle(arc as f32 * STEP);
+        burst = burst.with_direction(direction, STEP);
+        particles.spawn_burst(center + direction * 28.0, &burst);
+    }
 }

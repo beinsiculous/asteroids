@@ -11,7 +11,7 @@ use engine_core::test_support::{GameHarness, InputEvent};
 use music_midi::rustysynth::SoundFont;
 use music_midi::{BackgroundScore, InstrumentSource, MusicalUnit, PartMode, PositionSnapshot, Quantize, SongData, SongFile};
 
-use crate::art::FUNK_REACH;
+use crate::art::PAN_REACH;
 use crate::constants::{EXTRA_LIFE_EVERY, WAVE_CLEAR_DELAY, WIN_W};
 use crate::music::SONG_PATH;
 use crate::test_support::*;
@@ -123,11 +123,11 @@ fn the_song_is_thirty_two_bars_of_five_four_at_160_and_its_drum_tiles_the_loop()
 #[test]
 fn a_shot_drums_once_on_its_ships_source_and_a_press_under_the_cooldown_or_the_cap_sends_nothing() {
     let (mut harness, _) = anchored(GameMode::SinglePlayer, ChaosMode::Normal);
-    let funk = ship(&harness, 0);
+    let pan = ship(&harness, 0);
     let before = conductor(&harness);
     step_with(&mut harness, &[press(KeyCode::Space)]);
     assert_eq!(harness.game().music.triggered, ["shot"]);
-    assert!(source_of(&harness, funk).is_some(), "the ship's own activation");
+    assert!(source_of(&harness, pan).is_some(), "the ship's own activation");
     step_with(&mut harness, &[release(KeyCode::Space)]);
     step_with(&mut harness, &[press(KeyCode::Space)]);
     assert!(harness.game().music.triggered.is_empty(), "a press under the cooldown fires nothing and sends nothing");
@@ -173,10 +173,10 @@ fn each_size_broken_walks_the_theme_on_its_own_binding_on_the_games_source() {
 #[test]
 fn thrust_sounds_on_its_rising_edge_only_and_before_a_shot_on_the_same_frame() {
     let (mut harness, _) = anchored(GameMode::SinglePlayer, ChaosMode::Normal);
-    let funk = ship(&harness, 0);
+    let pan = ship(&harness, 0);
     step_with(&mut harness, &[press(KeyCode::KeyW)]);
     assert_eq!(harness.game().music.triggered, ["thrust"]);
-    assert!(source_of(&harness, funk).is_some(), "on the ship's own source");
+    assert!(source_of(&harness, pan).is_some(), "on the ship's own source");
     for _ in 0..30 {
         harness.step(FRAME, &[]);
         assert!(harness.game().music.triggered.is_empty(), "holding thrust sends nothing more");
@@ -195,25 +195,25 @@ fn thrust_sounds_on_its_rising_edge_only_and_before_a_shot_on_the_same_frame() {
 #[test]
 fn a_surviving_crash_keeps_the_ships_source_and_the_last_life_ends_it() {
     let (mut harness, anchor) = anchored(GameMode::SinglePlayer, ChaosMode::Normal);
-    let funk = ship(&harness, 0);
+    let pan = ship(&harness, 0);
     key(&mut harness, KeyCode::Space);
-    assert!(source_of(&harness, funk).is_some(), "a shot activated the ship's source");
-    let spot = position_of(&harness, funk);
+    assert!(source_of(&harness, pan).is_some(), "a shot activated the ship's source");
+    let spot = position_of(&harness, pan);
     place_meatieroid(&mut harness, AsteroidSize::Small, spot);
     assert_eq!(next_trace(&mut harness), ["crash"]);
     assert_eq!(harness.game().music.counts.crashes, 1);
-    assert!(source_of(&harness, funk).is_some(), "a surviving ship is teleported and keeps its source");
+    assert!(source_of(&harness, pan).is_some(), "a surviving ship is teleported and keeps its source");
     clear_but(&mut harness, anchor);
     harness.context(|game, _| {
         game.ships[0].lives = 1;
         game.ships[0].invincibility = 0.0;
     });
-    let spot = position_of(&harness, funk);
+    let spot = position_of(&harness, pan);
     place_meatieroid(&mut harness, AsteroidSize::Small, spot);
     assert_eq!(next_trace(&mut harness), ["crash"]);
     assert_eq!(harness.game().music.counts.crashes, 2);
     assert_eq!(harness.game().state, GameState::GameOver);
-    assert_eq!(source_of(&harness, funk), None, "the ship went with its last life, its source with it");
+    assert_eq!(source_of(&harness, pan), None, "the ship went with its last life, its source with it");
 }
 
 #[test]
@@ -309,7 +309,7 @@ fn a_beat_ripples_under_each_live_ship_where_the_frame_drew_it_after_the_wrap() 
     assert_eq!(harness.game().ships[1].entity, None, "player two is out; player one plays on");
     assert_eq!(harness.game().state, GameState::Playing);
     clear_but(&mut harness, anchor);
-    let past_the_edge = WIN_W / 2.0 + FUNK_REACH + 4.0;
+    let past_the_edge = WIN_W / 2.0 + PAN_REACH + 4.0;
     let (mut beats, mut frames) = (0, 0);
     while beats < 2 {
         frames += 1;
@@ -352,7 +352,7 @@ fn no_beat_ripples_under_the_pause_menu_or_on_the_frame_the_last_life_ends_the_m
 
     for attempt in 0.. {
         assert!(attempt < 10, "a beat on the losing frame within ten tries");
-        let funk = ship(&harness, 0);
+        let pan = ship(&harness, 0);
         harness.context(|game, _| {
             game.ships[0].lives = 1;
             game.ships[0].invincibility = 0.0;
@@ -363,7 +363,7 @@ fn no_beat_ripples_under_the_pause_menu_or_on_the_frame_the_last_life_ends_the_m
         let next_beat = (position.seconds / seconds_a_beat).floor() * seconds_a_beat + seconds_a_beat;
         std::thread::sleep(Duration::from_secs_f64(next_beat - position.seconds + 0.01));
         let pulsed = harness.game().music.game.pulsed();
-        let spot = position_of(&harness, funk);
+        let spot = position_of(&harness, pan);
         place_meatieroid(&mut harness, AsteroidSize::Small, spot);
         harness.step(FRAME, &[]);
         assert_eq!(harness.game().music.triggered, ["crash"]);

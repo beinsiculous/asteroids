@@ -404,10 +404,12 @@ fn all_achievement_rows_and_the_return_hint_fit_the_native_panel() {
         let badge = if unlocked { "[X] UFO Hunter" } else { "[ ] UFO Hunter" };
         assert!(rows.iter().any(|data| data.text == badge));
         assert_eq!(rows.iter().filter(|data| data.text.starts_with("[ ]") || data.text.starts_with("[X]")).count(), 12);
-        assert!(hint.position.y + hint.height <= panel.y + panel.height);
-        for row in rows.iter().filter(|data| data.position.y < hint.position.y) {
-            assert!(row.position.y >= panel.y && row.position.y + row.height <= hint.position.y, "{}", row.text);
-            assert!(row.position.x >= panel.x && row.position.x + row.width <= panel.x + panel.width, "{}", row.text);
+        let hint = hint.glyph_bounds().expect("visible hint");
+        assert!(hint.bottom() <= panel.bottom());
+        for row in rows {
+            let bounds = row.glyph_bounds().expect("visible row");
+            assert!(bounds.top() >= panel.top() && (bounds == hint || bounds.bottom() <= hint.top()), "{}", row.text);
+            assert!(bounds.left() >= panel.left() && bounds.right() <= panel.right(), "{}", row.text);
         }
     }
 }

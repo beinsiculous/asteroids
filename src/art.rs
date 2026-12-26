@@ -1,41 +1,62 @@
 //! The art Meatieroids draws: one `SheetSpec` per synced sheet, the clip names the
-//! game types (the contract with the sidecars), one draw depth per sheet, and the
+//! game types (the contract with the sidecars), one draw depth per role, and the
 //! colours of the bursts and the night.
 //!
 //! Every box is measured from the synced PNGs; `art_tests.rs` re-measures each one, so a
 //! redrawn sheet that moves a body, a pivot or a spout fails there, not on the screen.
 //! Re-measure the art, never scale a sprite.
 
-use engine_core::prelude::*;
+use engine_core::{players_menu::{Choice, SheetLook}, prelude::*};
 
 use crate::types::AsteroidSize;
 
-const FUNK_CELL: Vec2 = Vec2::new(64.0, 64.0);
+const PAN_CELL: Vec2 = Vec2::new(64.0, 64.0);
 const SHOT_CELL: Vec2 = Vec2::new(16.0, 16.0);
 pub(crate) const SPACE_TILE_PX: f32 = 64.0;
 
-// --- the Flying Funks -----------------------------------------------------------------
+/// The center of the bowl stays on the collider through every drawn turn.
+/// Mitts, handles, and flames extend beyond this common 22-pixel core.
+const fn pan(path: &'static str) -> SheetSpec {
+    SheetSpec {
+        path,
+        cell: PAN_CELL,
+        bounds: (Vec2::new(21.0, 21.0), Vec2::new(43.0, 43.0)),
+    }
+}
 
-/// Deion's Funk from above. The box is the oval hull's at heading 00, centred on the
-/// cell: the hull turns about the cell centre in every heading, so the entity's position
-/// is the pivot and the sprite needs no offset.
-pub(crate) const FLYING_FUNK: SheetSpec = SheetSpec {
-    path: "sprites/ai_flying_funk_64x64.png",
-    cell: FUNK_CELL,
-    bounds: (Vec2::new(19.0, 22.0), Vec2::new(45.0, 42.0)),
-};
-/// Player 2's Funk: the same mask in other ramps, so the same box.
-pub(crate) const FLYING_FUNK_PLAYER_TWO: SheetSpec = SheetSpec {
-    path: "sprites/ai_flying_funk_player_two_64x64.png",
-    cell: FUNK_CELL,
-    bounds: (Vec2::new(19.0, 22.0), Vec2::new(45.0, 42.0)),
-};
+pub(crate) const SKILLET: SheetSpec = pan("sprites/ai_skillet_64x64.png");
+const STRIPE: Choice = Choice::new("stripe", "players.gear.stripe", "Striped mitt");
+const SPOT: Choice = Choice::new("spot", "players.gear.spot", "Polka-dot mitt");
+pub(crate) const PAN_ART: [SheetLook; 2] = [
+    SheetLook {
+        choice: Choice::new("skillet", "players.look.skillet", "Sunny skillet"),
+        bare: SKILLET,
+        gear: &[
+            (STRIPE, pan("sprites/ai_skillet_stripe_64x64.png")),
+            (SPOT, pan("sprites/ai_skillet_spot_64x64.png")),
+        ],
+    },
+    SheetLook {
+        choice: Choice::new("wok", "players.look.wok", "Dumpling wok"),
+        bare: pan("sprites/ai_wok_64x64.png"),
+        gear: &[
+            (STRIPE, pan("sprites/ai_wok_stripe_64x64.png")),
+            (SPOT, pan("sprites/ai_wok_spot_64x64.png")),
+        ],
+    },
+];
 
-/// How far the spout's tip reaches from the pivot, in every heading (17.5–17.7 px).
-pub(crate) const FUNK_SPOUT_REACH: f32 = 18.0;
-/// The farthest opaque pixel from the pivot over every `idle` and `thrust` frame — the
-/// thrust plume's tip, 29.3 px.
-pub(crate) const FUNK_REACH: f32 = 30.0;
+#[cfg(test)]
+pub(crate) fn pans() -> impl Iterator<Item = &'static SheetSpec> {
+    PAN_ART.iter().flat_map(|pan| {
+        std::iter::once(&pan.bare).chain(pan.gear.iter().map(|(_, sheet)| sheet))
+    })
+}
+
+/// Every pouring lip reaches between 17 and 18 pixels from the pivot.
+pub(crate) const PAN_SPOUT_REACH: f32 = 18.0;
+/// The wrap margin includes the entire exhaust plume.
+pub(crate) const PAN_REACH: f32 = 30.0;
 
 // --- the meatieroids --------------------------------------------------------------------
 
@@ -65,19 +86,19 @@ pub(crate) const MEATIEROID_REACH: [f32; 3] = [54.0, 30.0, 18.0];
 
 // --- the shots, each drawn pointing up ----------------------------------------------------
 
-/// Deion's shot: 8 x 12, its tip up.
-pub(crate) const ICICLE: SheetSpec = SheetSpec {
-    path: "sprites/ai_icicle_16x16.png",
+/// The black peppercorn trails spice downward over an 8 × 12 box.
+pub(crate) const BLACK_PEPPER: SheetSpec = SheetSpec {
+    path: "sprites/ai_black_pepper_16x16.png",
     cell: SHOT_CELL,
     bounds: (Vec2::new(4.0, 2.0), Vec2::new(12.0, 14.0)),
 };
-/// Cubert's shot: 8 x 7.
-pub(crate) const ICE_CHIP: SheetSpec = SheetSpec {
-    path: "sprites/ai_ice_chip_16x16.png",
+/// The white peppercorn fits the second seat’s 8 × 7 shot.
+pub(crate) const WHITE_PEPPER: SheetSpec = SheetSpec {
+    path: "sprites/ai_white_pepper_16x16.png",
     cell: SHOT_CELL,
     bounds: (Vec2::new(4.0, 5.0), Vec2::new(12.0, 12.0)),
 };
-/// Half the icicle's longest side and then some: a shot wraps once it is off the field.
+/// Half the peppercorn's longest side and then some: a shot wraps once it is off the field.
 pub(crate) const SHOT_REACH: f32 = 8.0;
 
 /// Opaque bounds across all four frames, anchored at the centre of the drawing.
@@ -111,7 +132,7 @@ pub(crate) const DIE: &str = "die";
 pub(crate) const FLY: &str = "fly";
 pub(crate) const CRASH: &str = "crash";
 
-/// The Funk's sixteen drawn headings: heading k points k × 22.5° counterclockwise from
+/// The pan's sixteen drawn headings: heading k points k × 22.5° counterclockwise from
 /// east, world y up.
 pub(crate) const HEADINGS: usize = 16;
 pub(crate) const IDLE_HEADINGS: [&str; HEADINGS] = [
@@ -128,19 +149,17 @@ pub(crate) const IDLE_FRAME_SECONDS: f32 = 0.18;
 pub(crate) const THRUST_FRAME_SECONDS: f32 = 0.09;
 
 // --- draw depths --------------------------------------------------------------------------
-// One depth per sheet: the renderer draws each sheet's sprites as one batch, ordered by its
-// lowest depth, and transparent texels write depth — so a sheet with entities both under
-// and over another sheet's would punch holes in it. A one-shot takes its own sheet's depth.
-// Every one stays under the particles the engine draws at 0.5.
+// Pilots can share a texture. Keep each crash at its pilot's depth and
+// either pilot above the peppers and rocks, below particles at 0.5.
 
 pub(crate) const SPACE_DEPTH: f32 = -2.0;
 pub(crate) const MEATIEROID_LARGE_DEPTH: f32 = -0.50;
 pub(crate) const MEATIEROID_MEDIUM_DEPTH: f32 = -0.45;
 pub(crate) const MEATIEROID_SMALL_DEPTH: f32 = -0.40;
-pub(crate) const ICICLE_DEPTH: f32 = -0.30;
-pub(crate) const ICE_CHIP_DEPTH: f32 = -0.25;
-pub(crate) const FLYING_FUNK_DEPTH: f32 = -0.20;
-pub(crate) const FLYING_FUNK_PLAYER_TWO_DEPTH: f32 = -0.15;
+pub(crate) const BLACK_PEPPER_DEPTH: f32 = -0.30;
+pub(crate) const WHITE_PEPPER_DEPTH: f32 = -0.25;
+pub(crate) const FIRST_PAN_DEPTH: f32 = -0.20;
+pub(crate) const SECOND_PAN_DEPTH: f32 = -0.15;
 pub(crate) const CAKE_SAUCER_DEPTH: f32 = -0.35;
 pub(crate) const BURNT_CRUMB_DEPTH: f32 = -0.23;
 
@@ -151,9 +170,8 @@ pub(crate) const NIGHT: u32 = 0x241418;
 /// A meatieroid bursting: the meatball's crust brown.
 pub(crate) const MEAT_BURST_COLOR: Vec4 = rgb(0x9C6B3C);
 pub(crate) const CAKE_BURST_COLOR: Vec4 = rgb(0xF7AD55);
-/// Deion's Funk going down: its ice.
+/// Independent seat colors for a crash, even when both pilots match.
 pub(crate) const ICE_BURST_COLOR: Vec4 = rgb(0x29D1EA);
-/// Player 2's Funk going down: its berry.
 pub(crate) const BERRY_BURST_COLOR: Vec4 = rgb(0xA66FD4);
 
 /// The night as the renderer's clear colour. The clear lands in the linear HDR target
@@ -187,14 +205,14 @@ impl AsteroidSize {
 
 // --- the pilots ---------------------------------------------------------------------------
 
-/// Who flies a ship: Deion solo and as player 1, Cubert as player 2.
+/// Shots, depth and bursts belong to the seat, independently of the outfit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Pilot {
-    Deion,
-    Cubert,
+    One,
+    Two,
 }
 
-/// What one pilot's Funk is drawn with, the shot it fires, and the colour it bursts.
+/// One seat’s drawing and firing contract.
 pub(crate) struct PilotArt {
     pub(crate) sheet: &'static SheetSpec,
     pub(crate) depth: f32,
@@ -204,25 +222,25 @@ pub(crate) struct PilotArt {
     pub(crate) name: &'static str,
 }
 
-const DEION_ART: PilotArt = PilotArt {
-    sheet: &FLYING_FUNK, depth: FLYING_FUNK_DEPTH, shot: &ICICLE, shot_depth: ICICLE_DEPTH,
-    burst_color: ICE_BURST_COLOR, name: "Flying Funk",
+const FIRST_ART: PilotArt = PilotArt {
+    sheet: &SKILLET, depth: FIRST_PAN_DEPTH, shot: &BLACK_PEPPER, shot_depth: BLACK_PEPPER_DEPTH,
+    burst_color: ICE_BURST_COLOR, name: "Frying Saucer",
 };
-const CUBERT_ART: PilotArt = PilotArt {
-    sheet: &FLYING_FUNK_PLAYER_TWO, depth: FLYING_FUNK_PLAYER_TWO_DEPTH, shot: &ICE_CHIP,
-    shot_depth: ICE_CHIP_DEPTH, burst_color: BERRY_BURST_COLOR, name: "Flying Funk P2",
+const SECOND_ART: PilotArt = PilotArt {
+    sheet: &SKILLET, depth: SECOND_PAN_DEPTH, shot: &WHITE_PEPPER,
+    shot_depth: WHITE_PEPPER_DEPTH, burst_color: BERRY_BURST_COLOR, name: "Frying Saucer P2",
 };
 
 impl Pilot {
     /// Who flies ship `index`.
     pub(crate) fn for_ship(index: usize) -> Pilot {
-        if index == 0 { Pilot::Deion } else { Pilot::Cubert }
+        if index == 0 { Pilot::One } else { Pilot::Two }
     }
 
     pub(crate) fn art(self) -> &'static PilotArt {
         match self {
-            Pilot::Deion => &DEION_ART,
-            Pilot::Cubert => &CUBERT_ART,
+            Pilot::One => &FIRST_ART,
+            Pilot::Two => &SECOND_ART,
         }
     }
 }

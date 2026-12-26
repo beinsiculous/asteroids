@@ -8,9 +8,9 @@ use crate::constants::{TITLE_MENU, WIN_H, WIN_W};
 use crate::types::{AsteroidsGame, GameState};
 
 /// The lowest row the art's content may reach and leave the menu room under it.
-const CONTENT_BOTTOM_CEILING: f32 = 234.0;
+const CONTENT_BOTTOM_CEILING: f32 = 212.0;
 /// Where the menu panel's top lands under this game's art.
-const PANEL_TOP: f32 = 229.0;
+const PANEL_TOP: f32 = 228.0;
 
 fn harness() -> GameHarness<AsteroidsGame> {
     let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
@@ -24,11 +24,11 @@ fn harness() -> GameHarness<AsteroidsGame> {
 fn the_synced_art_and_the_menu_fit_the_window_with_the_menu_under_the_arts_content() {
     let harness = harness();
     let art = harness.game().title_art.expect("the synced title art loads");
-    assert_eq!(art.content_bottom(), 211.0, "measured from the synced PNG: a new value means the art changed, so look at the title before updating it");
+    assert_eq!(art.content_bottom(), 210.0, "measured from the synced PNG: a new value means the art changed, so look at the title before updating it");
     assert!(art.content_bottom() <= CONTENT_BOTTOM_CEILING);
     let window = Vec2::new(WIN_W, WIN_H);
     for rows in [TITLE_MENU.fit_rows, TITLE_MENU.fit_rows - 1] {
-        let layout = title_layout("", window, Some(&art), &TitleMenu { rows, ..TITLE_MENU });
+        let layout = title_layout("", window, Some(&art), &TitleMenu { rows, ..TITLE_MENU }, 1.0);
         let art_box = layout.art.expect("the window has room for the art");
         assert!(art_box.x >= 0.0 && art_box.x + art_box.width <= window.x && art_box.y == 0.0, "{rows} rows");
         let panel = layout.panel.panel_rect();

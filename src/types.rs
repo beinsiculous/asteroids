@@ -36,6 +36,8 @@ impl GameMode {
 /// the ship is out of lives (its body is despawned, the survivor plays on).
 pub(crate) struct ShipState {
     pub(crate) entity: Option<EntityId>,
+    /// The crash and the returning pilot can share the screen during protection.
+    pub(crate) crash: Option<EntityId>,
     /// Where the ship points, radians counterclockwise from east, kept in [0, 2π). The
     /// body's rotation is locked: the sprite shows the nearest of the sixteen drawn
     /// headings, and thrust and fire follow that drawn heading, never this raw angle.
@@ -60,6 +62,7 @@ impl Default for ShipState {
     fn default() -> Self {
         Self {
             entity: None,
+            crash: None,
             heading: std::f32::consts::FRAC_PI_2,
             bullets: Vec::new(),
             fire_cooldown: 0.0,
@@ -143,30 +146,22 @@ pub(crate) struct SaucerEncounter {
 
 /// Every loaded sheet. Placeholders until `init` loads the synced art.
 pub(crate) struct Sheets {
-    pub(crate) flying_funk: SpriteSheet,
-    pub(crate) flying_funk_player_two: SpriteSheet,
+    pub(crate) pans: [SpriteSheet; 2],
     pub(crate) meatieroid_large: SpriteSheet,
     pub(crate) meatieroid_medium: SpriteSheet,
     pub(crate) meatieroid_small: SpriteSheet,
-    pub(crate) icicle: SpriteSheet,
-    pub(crate) ice_chip: SpriteSheet,
+    pub(crate) black_pepper: SpriteSheet,
+    pub(crate) white_pepper: SpriteSheet,
     pub(crate) cake_saucer: SpriteSheet,
     pub(crate) burnt_crumb: SpriteSheet,
     pub(crate) space: SpriteSheet,
 }
 
 impl Sheets {
-    pub(crate) fn funk(&self, pilot: Pilot) -> &SpriteSheet {
-        match pilot {
-            Pilot::Deion => &self.flying_funk,
-            Pilot::Cubert => &self.flying_funk_player_two,
-        }
-    }
-
     pub(crate) fn shot(&self, pilot: Pilot) -> &SpriteSheet {
         match pilot {
-            Pilot::Deion => &self.icicle,
-            Pilot::Cubert => &self.ice_chip,
+            Pilot::One => &self.black_pepper,
+            Pilot::Two => &self.white_pepper,
         }
     }
 
@@ -182,13 +177,12 @@ impl Sheets {
 impl Default for Sheets {
     fn default() -> Self {
         Self {
-            flying_funk: SpriteSheet::placeholder(),
-            flying_funk_player_two: SpriteSheet::placeholder(),
+            pans: std::array::from_fn(|_| SpriteSheet::placeholder()),
             meatieroid_large: SpriteSheet::placeholder(),
             meatieroid_medium: SpriteSheet::placeholder(),
             meatieroid_small: SpriteSheet::placeholder(),
-            icicle: SpriteSheet::placeholder(),
-            ice_chip: SpriteSheet::placeholder(),
+            black_pepper: SpriteSheet::placeholder(),
+            white_pepper: SpriteSheet::placeholder(),
             cake_saucer: SpriteSheet::placeholder(),
             burnt_crumb: SpriteSheet::placeholder(),
             space: SpriteSheet::placeholder(),
@@ -207,13 +201,14 @@ pub struct AsteroidsGame {
     pub(crate) asteroids: Vec<Asteroid>,
     pub(crate) saucer: SaucerEncounter,
     pub(crate) sheets: Sheets,
+    pub(crate) wardrobe: Option<engine_core::players_menu::Wardrobe<SpriteSheet>>,
     /// Meatieroids' title art over the title menu; `None` keeps the plain centred menu.
     pub(crate) title_art: Option<TitleArt>,
     /// The star tiles, under everything; they stay up under the menus.
     pub(crate) space: Option<EntityId>,
     /// The deforming grid the engine simulates and draws between the night and the stars.
     pub(crate) backdrop: Option<EntityId>,
-    /// Detached one-shots still playing — a meatieroid's `die`, a Funk's `crash`. Each ends
+    /// Detached one-shots still playing — a meatieroid's `die`, a pan's `crash`. Each ends
     /// itself with its clip and is forgotten the next frame; the list is how a restart or a
     /// quit ends the ones still playing.
     pub(crate) transient_visuals: Vec<EntityId>,
@@ -263,6 +258,7 @@ impl Default for AsteroidsGame {
             asteroids: Vec::new(),
             saucer: SaucerEncounter::default(),
             sheets: Sheets::default(),
+            wardrobe: None,
             title_art: None,
             space: None,
             backdrop: None,
@@ -277,7 +273,7 @@ impl Default for AsteroidsGame {
             state: GameState::TitleScreen { selection: 0 },
             chaos_mode: ChaosMode::Normal,
             frame_count: 0,
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             debug_colliders: false,
             music: crate::music::Music::default(),

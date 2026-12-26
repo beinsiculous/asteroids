@@ -4,13 +4,13 @@
 use engine_core::prelude::{ChaosMode, TitleMenu};
 use glam::Vec4;
 
-use crate::art::FUNK_SPOUT_REACH;
+use crate::art::PAN_SPOUT_REACH;
 
 pub(crate) const WIN_W: f32 = 800.0;
 pub(crate) const WIN_H: f32 = 600.0;
 
 // --- Ship ---
-/// Forgiving hit circle, inside the drawn oval hull (26 x 20) and spout.
+/// The same hit circle sits at the center of either bowl, clear of the handle.
 pub(crate) const SHIP_COLLIDER_RADIUS: f32 = 11.0;
 pub(crate) const SHIP_TURN_SPEED: f32 = 4.2; // rad/s
 pub(crate) const SHIP_THRUST: f32 = 340.0; // px/s^2
@@ -35,7 +35,7 @@ pub(crate) const BULLET_LIFETIME: f32 = 1.1;
 pub(crate) const FIRE_COOLDOWN: f32 = 0.22;
 pub(crate) const MAX_LIVE_BULLETS: usize = 4;
 /// A shot leaves just past the spout's tip, along the drawn heading.
-pub(crate) const MUZZLE_OFFSET: f32 = FUNK_SPOUT_REACH + 4.0;
+pub(crate) const MUZZLE_OFFSET: f32 = PAN_SPOUT_REACH + 4.0;
 
 // --- Cake saucer ---
 pub(crate) struct FlybyTuning {
@@ -134,13 +134,13 @@ pub(crate) const WINDOW_ICON: &str = "sprites/ai_insiculous_2d_cubert_icon_64x64
 pub(crate) const TITLE_ART: &str = "sprites/ai_meatieroids_title_480x288.png";
 /// The title menu as the layout needs it: the panel's width, this build's rows, the
 /// fit decided on the native build's rows (the web drops Achievements), and what is
-/// drawn under the panel: the two control lines at +24 and +48, whose glyphs run
+/// drawn under the panel: the two control lines at +18 and +40, whose glyphs run
 /// about 16 px lower still.
 pub(crate) const TITLE_MENU: TitleMenu = TitleMenu {
     panel_width: 380.0,
     rows: crate::menu::TITLE_ITEMS.len(),
     fit_rows: crate::menu::TITLE_ITEMS.len() + cfg!(target_arch = "wasm32") as usize,
-    lines_below_panel: 64.0,
+    lines_below_panel: 56.0,
 };
 
 #[cfg(test)]

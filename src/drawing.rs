@@ -14,29 +14,51 @@ impl AsteroidsGame {
     }
 
     pub(crate) fn draw_ui(&self, ctx: &mut GameContext) {
-        match &self.state {
-            GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
-            GameState::ModeSelect { selection } => self.draw_mode_select(ctx, *selection),
-            GameState::Achievements => self.draw_achievements(ctx),
-            _ => self.draw_gameplay(ctx),
+        if let Some(pilots) = self.wardrobe.as_ref().filter(|pilots| pilots.is_open()) {
+            pilots.draw(ctx, |ui, preview, sheet| {
+                let (preview, clip) = crate::wardrobe::preview_pose(preview);
+                preview.draw(ui, sheet, clip, crate::art::SKILLET.cell);
+            });
+        } else {
+            match &self.state {
+                GameState::TitleScreen { selection } => self.draw_title(ctx, *selection),
+                GameState::ModeSelect { selection } => self.draw_mode_select(ctx, *selection),
+                GameState::Achievements => self.draw_achievements(ctx),
+                _ => self.draw_gameplay(ctx),
+            }
+        }
+        #[cfg(not(feature = "editor"))]
+        {
+            use engine_core::players_menu::{route_page_tab, TabUse};
+            // Either keyboard layout can fly the lone ship.
+            let controls = if matches!(self.state, GameState::Playing | GameState::GameOver) {
+                TabUse::Actions(&[PlayerId::P1, PlayerId::P2])
+            } else {
+                TabUse::Menu
+            };
+            route_page_tab(ctx, &self.settings_menu, &self.pause, controls);
         }
     }
 
     fn draw_title(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let layout = title_layout("MEATIEROIDS", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU);
+        let layout = title_layout("MEATIEROIDS", ctx.window_size, self.title_art.as_ref(), &crate::constants::TITLE_MENU, ctx.touch.menu_scale());
         draw_title_art(ctx.ui, ctx.window_size, &layout, self.title_art.as_ref());
         let panel = layout.panel;
         let mut y = panel.begin(ctx.ui, &style);
         for (i, item) in TITLE_ITEMS.iter().enumerate() {
-            y = panel.item(ctx.ui, y, title_label(*item), i as u8 == selection, &style);
+            let label = if *item == crate::menu::TitleItem::Players {
+                ctx.strings.tr_or("players.title", title_label(*item))
+            } else { title_label(*item) };
+            y = panel.item(ctx.ui, y, label, i as u8 == selection, &style);
         }
-        panel.hint(ctx.ui, "Navigate to move - SPACE/ENTER, (A), or click to select", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("Navigate to move - SPACE/ENTER, (A), or click to select", ""), &style);
 
-        // Control scheme, printed beneath the window.
+        // Control scheme, printed beneath the window; the on-screen controls name their own.
         let rect = panel.panel_rect();
         let cx = ctx.window_size.x / 2.0;
-        for (row, player) in [PlayerId::P1, PlayerId::P2].into_iter().enumerate() {
+        let players = [PlayerId::P1, PlayerId::P2].into_iter().filter(|_| !ctx.touch.is_shown());
+        for (row, player) in players.enumerate() {
             let key = |action| ctx.players.prompt_label(player, action);
             let line = format!(
                 "P{} {}/{} turn - {} thrust - {} fire",
@@ -46,7 +68,7 @@ impl AsteroidsGame {
                 key(GameAction::MoveUp),
                 key(GameAction::Action1),
             );
-            ctx.ui.label_centered(&line, Vec2::new(cx, rect.y + rect.height + 24.0 * (row + 1) as f32));
+            ctx.ui.label_centered(&line, Vec2::new(cx, rect.y + rect.height + 18.0 + 22.0 * row as f32));
         }
         if self.settings_menu.is_open() {
             self.settings_menu.draw_in_context(ctx, &style);
@@ -55,7 +77,7 @@ impl AsteroidsGame {
 
     fn draw_mode_select(&self, ctx: &mut GameContext, selection: u8) {
         let style = self.menu_style();
-        let panel = mode_select_panel("SELECT CHAOS MODE", ctx.window_size);
+        let panel = mode_select_panel("SELECT CHAOS MODE", ctx.window_size, ctx.touch.menu_scale());
         let mut y = panel.begin(ctx.ui, &style);
         for (i, &mode) in ChaosMode::ALL.iter().enumerate() {
             // Each entry glows in its chaos mode's banner color.
@@ -88,37 +110,28 @@ impl AsteroidsGame {
         draw_achievement_column(ctx, rect.x + 28.0, content_y, milestones_and_score);
         draw_achievement_column(ctx, cx + 14.0, content_y, skill);
 
-        panel.hint(ctx.ui, "ESC, SPACE, or click to go back", &style);
+        panel.hint(ctx.ui, ctx.touch.wording("ESC, SPACE, or click to go back", "Tap to go back"), &style);
     }
 
     fn draw_gameplay(&self, ctx: &mut GameContext) {
         let cx = ctx.window_size.x / 2.0;
         let cy = ctx.window_size.y / 2.0;
 
-        self.draw_hud(ctx, cx);
-
-        let theme = ChaosTheme::for_mode(self.chaos_mode);
-        if let Some(banner) = theme.banner_text {
-            let color = Color::new(
-                theme.banner_color.x, theme.banner_color.y, theme.banner_color.z, theme.banner_color.w,
-            );
-            ctx.ui.label_centered_styled(banner, Vec2::new(cx, ctx.window_size.y - 24.0), color, 16.0);
-        }
-
-        if self.state == GameState::Playing {
-            ctx.ui.label("ESC to pause", Vec2::new(40.0, ctx.window_size.y - 24.0));
-        }
+        self.draw_flight_hud(ctx);
 
         if self.state == GameState::GameOver {
             let style = self.menu_style();
-            let panel = MenuPanel::new("OUT OF SHIPS", Vec2::new(cx, cy), 400.0, 2);
+            let panel = MenuPanel::new("OUT OF SHIPS", Vec2::new(cx, cy), 400.0, 2).scaled(ctx.touch.menu_scale());
             let mut y = panel.begin(ctx.ui, &style);
             y = panel.line(ctx.ui, y, &self.final_score_line(), &style);
             let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
             let fire = |player| players.prompt_label(player, GameAction::Action1);
-            let again = format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2));
+            let again = match ctx.touch.label(GameAction::Action1) {
+                Some(button) => format!("{button} to play again"),
+                None => format!("{} or {} to play again", fire(PlayerId::P1), fire(PlayerId::P2)),
+            };
             panel.line(ctx.ui, y, &again, &style);
-            panel.hint(ctx.ui, "ESC for title screen", &style);
+            panel.hint(ctx.ui, ctx.touch.wording("ESC for title screen", "Menu for title screen"), &style);
         }
 
         if self.pause.is_active() {
@@ -126,30 +139,8 @@ impl AsteroidsGame {
         }
     }
 
-    /// Wave is always centered. Single player shows one score/ships pair;
-    /// co-op puts player 1 on the left and player 2 on the right.
-    fn draw_hud(&self, ctx: &mut GameContext, cx: f32) {
-        ctx.ui.label_centered(&format!("WAVE {}", self.wave), Vec2::new(cx, 16.0));
-        match self.mode {
-            GameMode::SinglePlayer => {
-                let (score, lives) = self.ship_hud(0);
-                ctx.ui.label(&format!("SCORE {score}"), Vec2::new(40.0, 16.0));
-                ctx.ui.label(&format!("SHIPS {lives}"), Vec2::new(ctx.window_size.x - 120.0, 16.0));
-            }
-            GameMode::TwoPlayerCoop => {
-                let (s1, l1) = self.ship_hud(0);
-                let (s2, l2) = self.ship_hud(1);
-                ctx.ui.label(&format!("P1 {s1}  SHIPS {l1}"), Vec2::new(40.0, 16.0));
-                ctx.ui.label(
-                    &format!("P2 {s2}  SHIPS {l2}"),
-                    Vec2::new(ctx.window_size.x - 220.0, 16.0),
-                );
-            }
-        }
-    }
-
     /// A ship's `(score, lives)` for the HUD, or zeros if that slot is empty.
-    fn ship_hud(&self, index: usize) -> (u32, u32) {
+    pub(crate) fn ship_hud(&self, index: usize) -> (u32, u32) {
         self.ships.get(index).map(|s| (s.score, s.lives)).unwrap_or((0, 0))
     }
 

@@ -34,14 +34,14 @@ pub(crate) fn ship_spawn_pose(player_count: usize, index: usize) -> (Vec2, f32) 
     }
 }
 
-/// Spawn `pilot`'s Funk at `position`. Dynamic with its rotation locked: the heading
+/// Spawn `pilot`'s pan at `position`. Dynamic with its rotation locked: the heading
 /// lives in `ShipState` and the sprite shows it through the drawn headings, so the body
 /// never turns. The collider is a sensor: meatieroids must never physically deflect
 /// the ship, and the two co-op ships pass cleanly through each other (deaths are
 /// resolved by game code, which respects i-frames).
 pub(crate) fn spawn_ship(world: &mut World, sheets: &Sheets, pilot: Pilot, position: Vec2) -> EntityId {
     let art = pilot.art();
-    let (sprite, animation) = art_components(sheets.funk(pilot), art.sheet, art.depth);
+    let (sprite, animation) = art_components(&sheets.pans[pilot as usize], art.sheet, art.depth);
     world.spawn()
         .with(Name::new(art.name))
         .with(Transform2D::from_parts(position, 0.0, art.sheet.scale()))
@@ -69,7 +69,7 @@ pub(crate) fn child_machine() -> ClipStateMachine {
     ])
 }
 
-/// What a detached one-shot draws and where: a meatieroid's `die`, a Funk's `crash`.
+/// What a detached one-shot draws and where: a meatieroid's `die`, a pan's `crash`.
 pub(crate) struct Effect<'a> {
     pub(crate) name: &'a str,
     pub(crate) spec: &'a SheetSpec,
@@ -263,7 +263,7 @@ mod tests {
     #[test]
     fn ship_carries_a_sensor_circle_collider_and_a_locked_rotation() {
         let mut world = World::new();
-        let ship = spawn_ship(&mut world, &Sheets::default(), Pilot::Deion, Vec2::ZERO);
+        let ship = spawn_ship(&mut world, &Sheets::default(), Pilot::One, Vec2::ZERO);
         let collider = world.get::<Collider>(ship).expect("ship needs a collider");
         assert!(collider.is_sensor, "meatieroids must never physically deflect the ship");
         let body = world.get::<RigidBody>(ship).expect("ship needs a body");

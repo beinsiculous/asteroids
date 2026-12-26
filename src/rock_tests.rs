@@ -3,7 +3,7 @@
 use engine_core::prelude::*;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
-use crate::art::{ATTACK, FUNK_SPOUT_REACH, IDLE, MEATIEROID_REACH};
+use crate::art::{ATTACK, PAN_SPOUT_REACH, IDLE, MEATIEROID_REACH};
 use crate::constants::{
     ASTEROID_RADII, ASTEROID_SCORES, INSANE_SPEED_MULT, MUZZLE_OFFSET, RIDICULOUS_EXTRA_ASTEROIDS,
     SAFE_SPAWN_DIST, SHIP_COLLIDER_RADIUS, SPLIT_SPREAD, WAVE_BASE_ASTEROIDS, WAVE_MAX_ASTEROIDS,
@@ -311,7 +311,7 @@ fn the_size_table_is_the_measured_bodies() {
     }
     assert_eq!(MEATIEROID_REACH, [54.0, 30.0, 18.0]);
     assert_eq!(SHIP_COLLIDER_RADIUS, 11.0);
-    assert_eq!(MUZZLE_OFFSET, FUNK_SPOUT_REACH + 4.0, "a shot leaves just past the spout");
+    assert_eq!(MUZZLE_OFFSET, PAN_SPOUT_REACH + 4.0, "a shot leaves just past the spout");
 }
 
 /// A split's children are born clear of each other through the real spawn path, for

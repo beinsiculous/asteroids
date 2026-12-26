@@ -21,7 +21,7 @@ pub(crate) const FRAME: f32 = 1.0 / 60.0;
 /// A ship body as `spawn_ships` builds it, on placeholder sheets: the physics tests need
 /// only its body and collider.
 pub(crate) fn ship_at(world: &mut World, position: Vec2) -> EntityId {
-    crate::spawning::spawn_ship(world, &Sheets::default(), Pilot::Deion, position)
+    crate::spawning::spawn_ship(world, &Sheets::default(), Pilot::One, position)
 }
 
 /// The synced art's directory, anchored to the crate so the working directory never
