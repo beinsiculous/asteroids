@@ -76,8 +76,9 @@ pub(crate) const ASTEROID_SCORES: [u32; 3] = [20, 50, 100];
 pub(crate) const ASTEROID_SPEED_RANGES: [(f32, f32); 3] =
     [(40.0, 90.0), (70.0, 140.0), (110.0, 200.0)];
 pub(crate) const INSANE_SPEED_MULT: f32 = 1.6;
-/// Spin drawn from [-max, max] rad/s per rock.
-pub(crate) const ASTEROID_SPIN_MAX: f32 = 1.4;
+/// Seconds one drawn somersault takes, drawn from this range per rock: the big ones roll
+/// heavily. The sheets hold 24 frames of it, so much slower than this reads as a slideshow.
+pub(crate) const TUMBLE_SECONDS: [(f32, f32); 3] = [(1.7, 2.4), (1.3, 1.8), (0.9, 1.3)];
 
 // --- Splitting ---
 pub(crate) const SPLIT_COUNT: usize = 2;

@@ -50,7 +50,7 @@ In single player, either keyboard cluster or pad flies the ship. In co-op P1 fir
 
 ## The art
 
-The meatieroids, both pans and their mitts, the shots and the star tile are drawn in Aseprite in `deion_assets` (style SSOT `deion_assets/DEION_STYLE.md`, via the repo-root symlink) and arrive only through the sync into `assets/sprites/` (`assets/sprites/sync.list` pins the commit). Everything ships at 1×, pixel-snapped: one art pixel is one world pixel. The art is AI-drawn and quarantined (`ai_` prefix): it may ship in free builds, never in paid ones, until a person's cleanup pass.
+The meatieroids are baked from a 3D model, somersault included, and both pans and their mitts, the shots and the star tile are drawn in Aseprite, all in `deion_assets` (style SSOT `deion_assets/DEION_STYLE.md`, via the repo-root symlink) and arrive only through the sync into `assets/sprites/` (`assets/sprites/sync.list` pins the commit). Everything ships at 1×, pixel-snapped: one art pixel is one world pixel. The art is AI-drawn and quarantined (`ai_` prefix): it may ship in free builds, never in paid ones, until a person's cleanup pass.
 
 The handle points aft. The pouring lip marks the firing direction in all sixteen headings. The mitt goes down with the handle in a crash and returns on the next ship.
 

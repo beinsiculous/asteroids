@@ -64,7 +64,7 @@ pub(crate) fn empty_field(mode: GameMode, chaos: ChaosMode) -> GameHarness<Aster
 /// Place a still meatieroid of `size` at `position`, born as a wave's are.
 pub(crate) fn place_meatieroid(harness: &mut GameHarness<AsteroidsGame>, size: AsteroidSize, position: Vec2) -> EntityId {
     harness.context(|game, ctx| {
-        game.spawn_asteroid(ctx.world, size, position, Vec2::ZERO, 0.0, crate::spawning::wave_machine())
+        game.spawn_asteroid(ctx.world, size, position, Vec2::ZERO, crate::spawning::Tumble::from_seed(size, 0), crate::spawning::wave_machine())
     })
 }
 

@@ -62,27 +62,29 @@ pub(crate) const PAN_REACH: f32 = 30.0;
 
 /// Each size's box is its round body's, not the frame's: the arms and fists swing wider
 /// and are drawn, not collided. The body is a circle centred half a pixel right of and a
-/// pixel and a half below its cell's centre in every `idle` and `attack` frame.
+/// pixel and a half below its cell's centre in every `attack` and `tumble` frame.
 pub(crate) const MEATIEROID_LARGE: SheetSpec = SheetSpec {
-    path: "sprites/ai_meatieroid_large.png",
+    path: "sprites/ai_meatieroid_large_3d.png",
     cell: Vec2::new(128.0, 96.0),
     bounds: (Vec2::new(35.0, 20.0), Vec2::new(94.0, 79.0)),
 };
 pub(crate) const MEATIEROID_MEDIUM: SheetSpec = SheetSpec {
-    path: "sprites/ai_meatieroid_medium.png",
+    path: "sprites/ai_meatieroid_medium_3d.png",
     cell: Vec2::new(80.0, 64.0),
     bounds: (Vec2::new(22.0, 15.0), Vec2::new(59.0, 52.0)),
 };
 pub(crate) const MEATIEROID_SMALL: SheetSpec = SheetSpec {
-    path: "sprites/ai_meatieroid_small.png",
+    path: "sprites/ai_meatieroid_small_3d.png",
     cell: Vec2::new(48.0, 48.0),
     bounds: (Vec2::new(13.0, 14.0), Vec2::new(36.0, 37.0)),
 };
 
-/// How far each size's farthest opaque pixel — a fist — reaches from its body centre over
-/// every `idle` and `attack` frame, to the pixel's far edge, in table order (53.05, 29.61
-/// and 17.68 px). A meatieroid wraps only once its fist is off the field.
-pub(crate) const MEATIEROID_REACH: [f32; 3] = [54.0, 30.0, 18.0];
+/// How far each size's farthest opaque pixel reaches from its body centre, across and up,
+/// over every `attack` and `tumble` frame, in table order. He never turns, so his fists only
+/// ever widen him: one margin for both would hide him above the field for seconds, and a wave
+/// cannot end while he is out there.
+pub(crate) const MEATIEROID_REACH: [Vec2; 3] =
+    [Vec2::new(51.5, 29.5), Vec2::new(33.5, 18.5), Vec2::new(20.5, 12.5)];
 
 // --- the shots, each drawn pointing up ----------------------------------------------------
 
@@ -128,6 +130,8 @@ pub(crate) const SPACE: SheetSpec = SheetSpec {
 
 pub(crate) const IDLE: &str = "idle";
 pub(crate) const ATTACK: &str = "attack";
+/// A meatieroid head over heels: one whole somersault, drawn, and he drifts in it.
+pub(crate) const TUMBLE: &str = "tumble";
 pub(crate) const DIE: &str = "die";
 pub(crate) const FLY: &str = "fly";
 pub(crate) const CRASH: &str = "crash";

@@ -64,7 +64,7 @@ fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str
         .chain([CRASH]).collect();
     let mut sheets: Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str>)> =
         pans().map(|spec| (spec, headings.clone(), vec![CRASH])).collect();
-    sheets.extend(SIZES.map(|size| (size.art().sheet, vec![IDLE, ATTACK, DIE], vec![ATTACK, DIE])));
+    sheets.extend(SIZES.map(|size| (size.art().sheet, vec![ATTACK, TUMBLE, DIE], vec![ATTACK, DIE])));
     sheets.push((&BLACK_PEPPER, vec![FLY], vec![]));
     sheets.push((&WHITE_PEPPER, vec![FLY], vec![]));
     sheets.push((&CAKE_SAUCER, vec![FLY], vec![]));
@@ -216,9 +216,9 @@ fn the_crash_ends_empty() {
     }
 }
 
-/// Each meatieroid's body is a circle about the stated centre in every `idle` and
-/// `attack` frame — the column through the centre spans it — at the collider's radius in
-/// its rest frame and within a pixel of it while it breathes and flexes. The sheet's
+/// Each meatieroid's body is a circle about the stated centre in every `attack` and
+/// `tumble` frame — the column through the centre spans it — at exactly the collider's
+/// radius, whichever way up he is. The sheet's
 /// bounds are that circle's box, and nothing a live meatieroid draws, fists included,
 /// reaches past the wrap margin.
 #[test]
@@ -230,8 +230,9 @@ fn each_meatieroid_body_is_its_collider_circle() {
         let centre = (top_left + bottom_right) * 0.5;
         assert_eq!((bottom_right - top_left) * 0.5, Vec2::splat(size.radius()), "{size:?}'s bounds are its body circle's box");
 
-        let rest = frames(spec, IDLE)[0];
-        for frame in frames(spec, IDLE).into_iter().chain(frames(spec, ATTACK)) {
+        // A `die` plays on a detached one-shot that never wraps, so only the live frames count.
+        let live_frames: Vec<u32> = [ATTACK, TUMBLE].iter().flat_map(|clip| frames(spec, clip)).collect();
+        for &frame in &live_frames {
             let column: Vec<f32> = opaque_pixels(&image, spec, frame).into_iter()
                 .filter(|pixel| (pixel.x - centre.x).abs() < 1.0)
                 .map(|pixel| pixel.y)
@@ -239,19 +240,22 @@ fn each_meatieroid_body_is_its_collider_circle() {
             let top = column.iter().copied().fold(f32::MAX, f32::min) - 0.5;
             let bottom = column.iter().copied().fold(f32::MIN, f32::max) + 0.5;
             assert_eq!((top + bottom) * 0.5, centre.y, "{size:?} frame {frame}: the body's centre moved");
-            let radius = (bottom - top) * 0.5;
-            if frame == rest {
-                assert_eq!(radius, size.radius(), "{size:?}'s rest body");
-            } else {
-                assert!((radius - size.radius()).abs() <= 1.0, "{size:?} frame {frame}: body radius {radius}");
-            }
+            assert_eq!((bottom - top) * 0.5, size.radius(), "{size:?} frame {frame}: the body's radius");
         }
 
-        // A `die` plays on a detached one-shot that never wraps, so only the live frames count.
-        let live_frames: Vec<u32> = [IDLE, ATTACK].iter().flat_map(|clip| frames(spec, clip)).collect();
-        let reach = farthest_reach(&image, spec, &live_frames, centre);
-        let margin = MEATIEROID_REACH[size.idx()];
-        assert!(reach <= margin && reach > margin - 1.0, "{size:?}: a fist reaches {reach}, the margin is {margin}");
+        let reach = live_frames.iter().flat_map(|&frame| opaque_pixels(&image, spec, frame))
+            .map(|pixel| (pixel - centre).abs() + 0.5)
+            .fold(Vec2::ZERO, Vec2::max);
+        assert_eq!(reach, MEATIEROID_REACH[size.idx()], "{size:?}'s wrap margin");
+
+        let somersault = frames(spec, TUMBLE);
+        let drawn: std::collections::HashSet<Vec<u8>> = somersault.iter()
+            .map(|&frame| {
+                let (cell, columns) = (spec.cell.as_uvec2(), image.width() / spec.cell.x as u32);
+                image::imageops::crop_imm(&image, frame % columns * cell.x, frame / columns * cell.y, cell.x, cell.y).to_image().into_raw()
+            })
+            .collect();
+        assert_eq!((somersault.len(), drawn.len()), (24, 24), "{size:?} draws his whole somersault");
     }
 }
 
