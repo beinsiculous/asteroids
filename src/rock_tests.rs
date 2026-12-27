@@ -3,18 +3,18 @@
 use engine_core::prelude::*;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
-use crate::art::{ATTACK, PAN_SPOUT_REACH, IDLE, MEATIEROID_REACH};
+use crate::art::{ATTACK, PAN_SPOUT_REACH, MEATIEROID_REACH, TUMBLE};
 use crate::constants::{
     ASTEROID_RADII, ASTEROID_SCORES, INSANE_SPEED_MULT, MUZZLE_OFFSET, RIDICULOUS_EXTRA_ASTEROIDS,
     SAFE_SPAWN_DIST, SHIP_COLLIDER_RADIUS, SPLIT_SPREAD, WAVE_BASE_ASTEROIDS, WAVE_MAX_ASTEROIDS,
-    WIN_H, WIN_W,
+    TUMBLE_SECONDS, WIN_H, WIN_W,
 };
 use crate::gameplay::{
     asteroid_speed, spawn_position, split_offset, split_spec, split_velocity, wave_asteroid_count,
     wrap_position,
 };
-use crate::spawning::{child_machine, ship_spawn_pose, wave_machine};
-use crate::test_support::{ship_at, FRAME as DT};
+use crate::spawning::{child_machine, ship_spawn_pose, wave_machine, Tumble};
+use crate::test_support::{empty_field, ship_at, FRAME as DT};
 use crate::types::{AsteroidSize, AsteroidsGame, GameMode, ShipState};
 
 const HALF: Vec2 = Vec2::new(WIN_W / 2.0, WIN_H / 2.0);
@@ -66,19 +66,19 @@ fn inward_extreme_starts(count: usize) -> Vec<u32> {
 #[test]
 fn wrap_position_passes_through_inbounds_points() {
     let p = Vec2::new(120.0, -200.0);
-    assert_eq!(wrap_position(p, HALF, 10.0), p);
+    assert_eq!(wrap_position(p, HALF, Vec2::splat(10.0)), p);
 }
 
 #[test]
 fn wrap_position_wraps_horizontally_preserving_y() {
     let margin = 12.0;
     let off_right = Vec2::new(HALF.x + margin + 1.0, 42.0);
-    let wrapped = wrap_position(off_right, HALF, margin);
+    let wrapped = wrap_position(off_right, HALF, Vec2::splat(margin));
     assert_eq!(wrapped.y, 42.0);
     assert_eq!(wrapped.x, -(HALF.x + margin));
 
     let off_left = Vec2::new(-(HALF.x + margin + 1.0), -13.0);
-    let wrapped = wrap_position(off_left, HALF, margin);
+    let wrapped = wrap_position(off_left, HALF, Vec2::splat(margin));
     assert_eq!(wrapped.x, HALF.x + margin);
     assert_eq!(wrapped.y, -13.0);
 }
@@ -89,10 +89,32 @@ fn wrap_position_wraps_vertically_only_beyond_margin() {
     // Just past the window edge but inside the margin: still visible-ish,
     // no wrap yet (the entity exits fully before reappearing).
     let barely_out = Vec2::new(0.0, HALF.y + margin - 1.0);
-    assert_eq!(wrap_position(barely_out, HALF, margin), barely_out);
+    assert_eq!(wrap_position(barely_out, HALF, Vec2::splat(margin)), barely_out);
 
     let fully_out = Vec2::new(0.0, HALF.y + margin + 1.0);
-    assert_eq!(wrap_position(fully_out, HALF, margin), Vec2::new(0.0, -(HALF.y + margin)));
+    assert_eq!(wrap_position(fully_out, HALF, Vec2::splat(margin)), Vec2::new(0.0, -(HALF.y + margin)));
+}
+
+/// A meatieroid that drifts off the top at a shallow angle is back in view from below as soon
+/// as his body is off, not once his fists would be if he were standing on one.
+#[test]
+fn a_meatieroid_is_never_hidden_above_or_below_the_field() {
+    for size in [AsteroidSize::Large, AsteroidSize::Medium, AsteroidSize::Small] {
+        let mut harness = empty_field(GameMode::SinglePlayer, ChaosMode::Normal);
+        let rock = harness.context(|game, ctx| {
+            let start = Vec2::new(-300.0, HALF.y + size.radius() - 2.0);
+            game.spawn_asteroid(ctx.world, size, start, Vec2::new(80.0, 2.0), Tumble::from_seed(size, 0), wave_machine())
+        });
+        let mut hidden: f32 = 0.0;
+        for _ in 0..240 {
+            harness.step(DT, &[]);
+            let position = harness.world().get::<Transform2D>(rock).expect("alive").position;
+            hidden += if position.y.abs() > HALF.y + size.radius() { DT } else { 0.0 };
+        }
+        let position = harness.world().get::<Transform2D>(rock).expect("alive").position;
+        assert!(position.y < 0.0, "{size:?} never came round");
+        assert!(hidden < 1.0, "{size:?} was out of sight for {hidden} s");
+    }
 }
 
 #[test]
@@ -222,9 +244,9 @@ fn asteroids_bounce_off_each_other() {
     let mut world = World::new();
 
     let a = game.spawn_asteroid(
-        &mut world, AsteroidSize::Medium, Vec2::new(-120.0, 0.0), Vec2::new(100.0, 0.0), 0.0, wave_machine());
+        &mut world, AsteroidSize::Medium, Vec2::new(-120.0, 0.0), Vec2::new(100.0, 0.0), Tumble::from_seed(AsteroidSize::Medium, 0), wave_machine());
     let b = game.spawn_asteroid(
-        &mut world, AsteroidSize::Medium, Vec2::new(120.0, 0.0), Vec2::new(-100.0, 0.0), 0.0, wave_machine());
+        &mut world, AsteroidSize::Medium, Vec2::new(120.0, 0.0), Vec2::new(-100.0, 0.0), Tumble::from_seed(AsteroidSize::Medium, 0), wave_machine());
 
     let mut bounced = false;
     for _ in 0..240 {
@@ -249,11 +271,11 @@ fn transform_write_teleports_live_body_preserving_velocity() {
 
     let vel = Vec2::new(120.0, 30.0);
     let rock = game.spawn_asteroid(
-        &mut world, AsteroidSize::Medium, Vec2::new(300.0, 0.0), vel, 0.5, wave_machine());
+        &mut world, AsteroidSize::Medium, Vec2::new(300.0, 0.0), vel, Tumble::from_seed(AsteroidSize::Medium, 0), wave_machine());
     for _ in 0..10 {
         game.physics.update(&mut world, DT);
     }
-    let (vel_before, spin_before) =
+    let (vel_before, _) =
         game.physics.get_body_velocity(rock).expect("rock body must exist");
 
     // Teleport to the far side, exactly what wrap_entities does.
@@ -266,10 +288,9 @@ fn transform_write_teleports_live_body_preserving_velocity() {
         (pos - target).length() < 10.0,
         "body must teleport to the written position, ended at {pos:?}"
     );
-    let (vel_after, spin_after) =
+    let (vel_after, _) =
         game.physics.get_body_velocity(rock).expect("rock body must exist");
     assert!((vel_after - vel_before).length() < 1.0, "teleport must preserve linear velocity");
-    assert!((spin_after - spin_before).abs() < 0.05, "teleport must preserve angular velocity");
 }
 
 /// `spawn_wave` places the right number of large rocks, all outside the
@@ -307,9 +328,9 @@ fn the_size_table_is_the_measured_bodies() {
         assert_eq!(bottom_right - top_left, Vec2::splat(2.0 * size.radius()), "{size:?}'s box is its body circle's");
         assert_eq!(sheet.sprite_offset(), Vec2::new(-0.5, 1.5), "{size:?}'s body centre sits on the entity");
         assert!(sheet.is_within_cell(), "{size:?}");
-        assert!(MEATIEROID_REACH[size.idx()] > size.radius(), "{size:?} wraps by its fist, past its body");
+        assert!(MEATIEROID_REACH[size.idx()].x > size.radius(), "{size:?} wraps by its fist, past its body");
     }
-    assert_eq!(MEATIEROID_REACH, [54.0, 30.0, 18.0]);
+    assert_eq!(MEATIEROID_REACH, [Vec2::new(51.5, 29.5), Vec2::new(33.5, 18.5), Vec2::new(20.5, 12.5)]);
     assert_eq!(SHIP_COLLIDER_RADIUS, 11.0);
     assert_eq!(MUZZLE_OFFSET, PAN_SPOUT_REACH + 4.0, "a shot leaves just past the spout");
 }
@@ -365,10 +386,52 @@ fn split_offsets_follow_the_unjittered_fan() {
     assert!((bearing - (FRAC_PI_2 - SPLIT_SPREAD / 2.0)).abs() < 1e-5, "child 0 sits half a spread clockwise of the parent's heading");
 }
 
-/// A split's children are born flexing: `attack`, then `idle`.
+/// A split's children are born flexing: `attack`, then `tumble`.
 #[test]
 fn split_children_run_the_flex_machine() {
     let machine = child_machine();
     assert_eq!(machine.state(), ATTACK);
-    assert_eq!(wave_machine().state(), IDLE);
+    assert_eq!(wave_machine().state(), TUMBLE);
+}
+
+/// The rocks of a real wave, whatever its size, start evenly out of step, and waves mix both
+/// directions and many paces: the seed stream's stride once made a whole wave roll as one.
+#[test]
+fn a_wave_rolls_out_of_step_and_both_ways_round() {
+    let (mut mixed_waves, mut waves, mut backwards_rocks, mut rocks) = (0, 0, 0, 0);
+    for chaos in [ChaosMode::Normal, ChaosMode::Insiculous] {
+        let mut harness = empty_field(GameMode::SinglePlayer, chaos);
+        for wave in (1..=8).cycle().take(24) {
+            harness.context(|game, ctx| {
+                game.destroy_all_asteroids(ctx.world);
+                game.wave = wave;
+                game.spawn_wave(ctx.world);
+            });
+            let count = harness.game().asteroids.len();
+            let mut rolls: Vec<(u32, bool, f32)> = harness.game().asteroids.iter().map(|rock| {
+                assert_eq!(harness.world().get::<ClipStateMachine>(rock.entity).expect("a machine").state(), TUMBLE);
+                let animation = harness.world().get::<SpriteAnimation>(rock.entity).expect("animated");
+                let (_, clip) = animation.clips.iter().find(|(name, _)| name == TUMBLE).expect("the sheet draws it");
+                let (cells, drawn) = (&clip.frame_indices, clip.frame_indices.len() as u32);
+                let first = clip.frame_indices.iter().min().expect("frames");
+                (cells[0] - first, (cells[0] + drawn - cells[1]) % drawn == 1, drawn as f32 / clip.fps)
+            }).collect();
+            let (quickest, slowest) = TUMBLE_SECONDS[AsteroidSize::Large.idx()];
+            assert!(rolls.iter().all(|roll| (quickest - 1e-3..=slowest + 1e-3).contains(&roll.2)), "{rolls:?}");
+            let spread = rolls.iter().map(|roll| roll.2).fold(f32::MIN, f32::max) - rolls.iter().map(|roll| roll.2).fold(f32::MAX, f32::min);
+            assert!(spread > 0.02, "a wave rolls at one pace: {rolls:?}");
+            let backwards = rolls.iter().filter(|roll| roll.1).count();
+            backwards_rocks += backwards;
+            rocks += count;
+            waves += 1;
+            mixed_waves += usize::from(backwards > 0 && backwards < count);
+
+            rolls.sort_by_key(|roll| roll.0);
+            for (index, roll) in rolls.iter().enumerate() {
+                assert_eq!(roll.0, (index * 24 / count) as u32, "{count} rocks start unevenly: {rolls:?}");
+            }
+        }
+    }
+    assert!((rocks / 3..=rocks * 2 / 3).contains(&backwards_rocks), "{backwards_rocks} of {rocks} roll backwards");
+    assert!(mixed_waves * 4 >= waves * 3, "only {mixed_waves} of {waves} waves roll both ways round");
 }

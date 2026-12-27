@@ -220,7 +220,7 @@ pub struct AsteroidsGame {
     /// Breather countdown between clearing a wave and the next one.
     pub(crate) wave_clear_timer: f32,
     /// Monotonic seed stream for every hash-based decision (shapes, speeds,
-    /// spins, spawn points) — the game's only randomness source.
+    /// tumbles, spawn points) — the game's only randomness source.
     pub(crate) spawn_counter: u32,
 
     /// Waves survived since the last death (untouchable tracking). Reset when

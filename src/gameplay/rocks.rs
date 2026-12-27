@@ -11,16 +11,16 @@ use crate::art::*;
 use crate::constants::*;
 use crate::effects;
 use crate::music::Moment;
-use crate::spawning::{child_machine, spawn_effect, Effect};
+use crate::spawning::{child_machine, spawn_effect, Effect, Tumble};
 use crate::types::*;
 
-/// Toroidal wrap: a point that leaves the field (half extents + margin)
+/// Toroidal wrap: a point that leaves the field (half extents + margin, across and up)
 /// reappears on the opposite side. The margin lets an entity fully exit
 /// before it re-enters.
-pub(crate) fn wrap_position(pos: Vec2, half_extents: Vec2, margin: f32) -> Vec2 {
+pub(crate) fn wrap_position(pos: Vec2, half_extents: Vec2, margin: Vec2) -> Vec2 {
     let mut p = pos;
-    let hx = half_extents.x + margin;
-    let hy = half_extents.y + margin;
+    let hx = half_extents.x + margin.x;
+    let hy = half_extents.y + margin.y;
     if p.x > hx {
         p.x = -hx;
     } else if p.x < -hx {
@@ -226,16 +226,14 @@ impl AsteroidsGame {
         }
     }
 
-    /// Destroy a meatieroid hit by ship `ship_index`: its `die` plays where it was, turned
-    /// as it was, beside a burst and a grid ripple; then scoring, skill achievements, and
+    /// Destroy a meatieroid hit by ship `ship_index`: its `die` plays where it was, beside
+    /// a burst and a grid ripple; then scoring, skill achievements, and
     /// the split into smaller children, born at once. Score, streak, and the close-call
     /// check all follow the owning ship.
     pub(crate) fn shatter_asteroid(&mut self, ctx: &mut GameContext, ship_index: usize, entity: EntityId) {
         let Some(idx) = self.asteroids.iter().position(|r| r.entity == entity) else { return };
         let rock = self.asteroids.swap_remove(idx);
-        let (pos, rotation) = ctx.world.get::<Transform2D>(entity)
-            .map(|t| (t.position, t.rotation))
-            .unwrap_or((Vec2::ZERO, 0.0));
+        let pos = entity_position(ctx.world, entity).unwrap_or(Vec2::ZERO);
         let (vel, _) = self.physics.get_body_velocity(entity).unwrap_or((Vec2::ZERO, 0.0));
         self.physics.destroy_entity(ctx.world, entity);
         self.music.play(ctx, Moment::Break(rock.size));
@@ -248,7 +246,7 @@ impl AsteroidsGame {
             depth: art.depth,
             clip: DIE,
             position: pos,
-            rotation,
+            rotation: 0.0,
         });
         self.transient_visuals.push(die);
 
@@ -281,8 +279,8 @@ impl AsteroidsGame {
             let seed = self.next_seed();
             let child_vel = split_velocity(vel, i, count, seed);
             let child_pos = pos + split_offset(vel, size, child_size, i, count);
-            let spin = (hash_f32(seed.wrapping_add(7)) - 0.5) * 2.0 * ASTEROID_SPIN_MAX;
-            self.spawn_asteroid(world, child_size, child_pos, child_vel, spin, child_machine());
+            let tumble = Tumble::from_seed(child_size, seed.wrapping_add(7));
+            self.spawn_asteroid(world, child_size, child_pos, child_vel, tumble, child_machine());
         }
     }
 
@@ -291,12 +289,12 @@ impl AsteroidsGame {
     /// teleport that preserves velocity — proven by a sim test.
     pub(crate) fn wrap_entities(&mut self, ctx: &mut GameContext) {
         let half = Vec2::new(WIN_W / 2.0, WIN_H / 2.0);
-        let mut targets: Vec<(EntityId, f32)> = Vec::new();
+        let mut targets: Vec<(EntityId, Vec2)> = Vec::new();
         for ship in &self.ships {
             if let Some(entity) = ship.entity {
-                targets.push((entity, PAN_REACH));
+                targets.push((entity, Vec2::splat(PAN_REACH)));
             }
-            targets.extend(ship.bullets.iter().map(|&b| (b, SHOT_REACH)));
+            targets.extend(ship.bullets.iter().map(|&b| (b, Vec2::splat(SHOT_REACH))));
         }
         targets.extend(self.asteroids.iter().map(|r| (r.entity, MEATIEROID_REACH[r.size.idx()])));
 

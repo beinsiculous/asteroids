@@ -5,7 +5,7 @@ use engine_core::prelude::*;
 use crate::constants::{BULLET_SPEED, EXTRA_LIFE_EVERY, STARTING_LIVES};
 use crate::gameplay::{circles_overlap, coop_over, resolve_hit_pairs};
 use crate::menu::mode_hint;
-use crate::spawning::wave_machine;
+use crate::spawning::{wave_machine, Tumble};
 use crate::test_support::{ship_at, FRAME as DT};
 use crate::types::{AsteroidSize, AsteroidsGame, ShipState};
 
@@ -171,7 +171,7 @@ fn bullet_registers_hit_on_dynamic_asteroid() {
 
     game.ships.push(ShipState::default());
     let rock = game.spawn_asteroid(
-        &mut world, AsteroidSize::Large, Vec2::new(0.0, 150.0), Vec2::ZERO, 0.0, wave_machine());
+        &mut world, AsteroidSize::Large, Vec2::new(0.0, 150.0), Vec2::ZERO, Tumble::from_seed(AsteroidSize::Large, 0), wave_machine());
     game.spawn_bullet(&mut world, 0, Vec2::ZERO, Vec2::new(0.0, BULLET_SPEED));
     let bullet = game.ships[0].bullets[0];
 

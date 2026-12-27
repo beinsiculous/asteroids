@@ -15,8 +15,7 @@ use crate::types::*;
 
 /// The components every art entity carries: the sheet's first cell as its sprite at
 /// `depth`, the sheet's clips as its animation, and the anchor offset that puts the
-/// measured box on the entity. The engine turns the offset with the entity's rotation,
-/// so a tumbling meatieroid turns about its body.
+/// measured box on the entity.
 pub(crate) fn art_components(sheet: &SpriteSheet, spec: &SheetSpec, depth: f32) -> (Sprite, SpriteAnimation) {
     (sheet.sprite().with_offset(spec.sprite_offset()).with_depth(depth), sheet.animation())
 }
@@ -56,17 +55,56 @@ pub(crate) fn spawn_ship(world: &mut World, sheets: &Sheets, pilot: Pilot, posit
         .id()
 }
 
-/// A wave's meatieroid loops `idle`.
+/// A wave's meatieroid comes in tumbling.
 pub(crate) fn wave_machine() -> ClipStateMachine {
-    ClipStateMachine::single(IDLE)
+    ClipStateMachine::single(TUMBLE)
 }
 
-/// A split's child is born flexing: `attack` plays once, then it loops `idle`.
+/// A split's child is born flexing: `attack` plays once, facing us, then it tumbles.
 pub(crate) fn child_machine() -> ClipStateMachine {
     ClipStateMachine::new(ATTACK, vec![
-        (ATTACK.to_string(), ClipState::new(ATTACK, OnFinished::Next(IDLE.to_string()))),
-        (IDLE.to_string(), ClipState::staying(IDLE)),
+        (ATTACK.to_string(), ClipState::new(ATTACK, OnFinished::Next(TUMBLE.to_string()))),
+        (TUMBLE.to_string(), ClipState::staying(TUMBLE)),
     ])
+}
+
+/// How one meatieroid rolls: the somersault is drawn, so the body never turns and each
+/// rock plays the clip at its own pace, either way round.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Tumble {
+    pub(crate) seconds: f32,
+    pub(crate) backwards: bool,
+    /// The frame he starts on, as a share of the drawn somersault from 0 to 1, whichever way
+    /// he then rolls. 0 faces us.
+    pub(crate) start: f32,
+}
+
+impl Tumble {
+    /// A pace and a direction, deterministic per seed, and facing us at the start. The seed is
+    /// mixed first: a wave draws these five seeds apart, where `hash_f32` moves by a tenth, and
+    /// the whole wave would roll as one.
+    pub(crate) fn from_seed(size: AsteroidSize, seed: u32) -> Self {
+        let mixed = hash_u32(seed);
+        let mixed = hash_u32(mixed ^ (mixed >> 15));
+        let (quickest, slowest) = TUMBLE_SECONDS[size.idx()];
+        Self {
+            seconds: quickest + (slowest - quickest) * hash_f32(mixed ^ (mixed >> 13)),
+            backwards: mixed >> 31 == 0,
+            start: 0.0,
+        }
+    }
+
+    /// Set the drawn somersault to this pace, direction and start.
+    fn pace(self, animation: &mut SpriteAnimation) {
+        let Some((_, clip)) = animation.clips.iter_mut().find(|(name, _)| name == TUMBLE) else { return };
+        let count = clip.frame_indices.len();
+        clip.fps = count as f32 / self.seconds;
+        clip.frame_indices.rotate_left((self.start * count as f32) as usize % count.max(1));
+        if self.backwards {
+            clip.frame_indices.reverse();
+            clip.frame_indices.rotate_right(1); // from the same frame, the other way
+        }
+    }
 }
 
 /// What a detached one-shot draws and where: a meatieroid's `die`, a pan's `crash`.
@@ -134,26 +172,28 @@ pub(crate) fn shot_rotation(velocity: Vec2) -> f32 {
 
 impl AsteroidsGame {
     /// Next value of the monotonic hash-seed stream. Every random-looking
-    /// decision (speed, spin, spawn point, split jitter) draws from this.
+    /// decision (speed, tumble, spawn point, split jitter) draws from this.
     pub(crate) fn next_seed(&mut self) -> u32 {
         self.spawn_counter = self.spawn_counter.wrapping_add(1);
         self.spawn_counter
     }
 
-    /// Spawn one meatieroid: a solid dynamic body that bounces elastically off the others
-    /// and tumbles with its spin, drawn on its size's sheet and running `machine`.
+    /// Spawn one meatieroid: a solid dynamic body that bounces elastically off the others,
+    /// drawn on its size's sheet, running `machine` and rolling as `tumble` says. Its rotation
+    /// is locked: the sheet draws the roll, lit from one side all the way round.
     pub(crate) fn spawn_asteroid(
         &mut self,
         world: &mut World,
         size: AsteroidSize,
         pos: Vec2,
         vel: Vec2,
-        spin: f32,
+        tumble: Tumble,
         machine: ClipStateMachine,
     ) -> EntityId {
         let seed = self.next_seed();
         let art = size.art();
-        let (sprite, animation) = art_components(self.sheets.meatieroid(size), art.sheet, art.depth);
+        let (sprite, mut animation) = art_components(self.sheets.meatieroid(size), art.sheet, art.depth);
+        tumble.pace(&mut animation);
         let entity = world.spawn()
             .with(Name::new(format!("Meatieroid {size:?} #{seed}")))
             .with(Transform2D::from_parts(pos, 0.0, art.sheet.scale()))
@@ -162,6 +202,7 @@ impl AsteroidsGame {
             .with(machine)
             .with(RigidBody::new_dynamic()
                 .with_gravity_scale(0.0)
+                .with_rotation_locked(true)
                 .with_linear_damping(0.0)
                 .with_angular_damping(0.0))
             .with(Collider::circle_collider(size.radius())
@@ -169,7 +210,7 @@ impl AsteroidsGame {
                 .with_friction(0.0))
             .id();
         // Buffered-safe on the spawn frame; applied once the body syncs.
-        self.physics.set_velocity(entity, vel, spin);
+        self.physics.set_velocity(entity, vel, 0.0);
         self.asteroids.push(Asteroid { entity, size });
         entity
     }
@@ -237,13 +278,16 @@ impl AsteroidsGame {
     pub(crate) fn spawn_wave(&mut self, world: &mut World) {
         let avoid = live_ship_positions(&self.ships, world);
         let count = wave_asteroid_count(self.wave, self.chaos_mode);
-        for _ in 0..count {
+        for index in 0..count {
             let pos = spawn_position(self.next_seed(), &avoid);
             let speed = asteroid_speed(AsteroidSize::Large, self.next_seed(), self.chaos_mode);
             let angle = hash_f32(self.next_seed()) * std::f32::consts::TAU;
             let vel = Vec2::new(angle.cos(), angle.sin()) * speed;
-            let spin = (hash_f32(self.next_seed()) - 0.5) * 2.0 * ASTEROID_SPIN_MAX;
-            self.spawn_asteroid(world, AsteroidSize::Large, pos, vel, spin, wave_machine());
+            let tumble = Tumble {
+                start: index as f32 / count as f32, // never two faces turning away together
+                ..Tumble::from_seed(AsteroidSize::Large, self.next_seed())
+            };
+            self.spawn_asteroid(world, AsteroidSize::Large, pos, vel, tumble, wave_machine());
         }
     }
 }
@@ -276,7 +320,7 @@ mod tests {
         let mut game = AsteroidsGame::default();
         let mut world = World::new();
         let entity = game.spawn_asteroid(
-            &mut world, AsteroidSize::Large, Vec2::ZERO, Vec2::X, 0.0, wave_machine());
+            &mut world, AsteroidSize::Large, Vec2::ZERO, Vec2::X, Tumble::from_seed(AsteroidSize::Large, 0), wave_machine());
         assert_eq!(game.asteroids.len(), 1);
         assert_eq!(game.asteroids[0].entity, entity);
         assert_eq!(game.asteroids[0].size, AsteroidSize::Large);

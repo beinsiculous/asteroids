@@ -7,17 +7,17 @@
 # working set's scripts/check-sprite-sync.sh runs that over every game).
 #
 # The startup cards and the engine's window icon, then the game's own: the three
-# meatieroids, six Frying Saucer outfits, two peppercorns, the star tile, and the title art.
+# modelled meatieroids, six Frying Saucer outfits, two peppercorns, the star tile, and the title art.
 # The quarantined `ai_` prefix stays on the copies: a paid build's
 # check_no_ai_assets.sh gate must still find them until Jesse's cleanup pass.
 #
-# deion_assets 64ea781a60b037328b97adca8c463d8802ea2530
+# deion_assets 4b8dccf6b14c1cf3f13b5631cbde6b06fe7410b1
 ai/branding/be_insiculous/ai_be_insiculous_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_splash_320x192.png
 ai/branding/insiculous_2d_cubert/ai_insiculous_2d_cubert_icon_64x64.png
-ai/sidescroller/meatieroid_large/ai_meatieroid_large.png
-ai/sidescroller/meatieroid_medium/ai_meatieroid_medium.png
-ai/sidescroller/meatieroid_small/ai_meatieroid_small.png
+ai/sidescroller/meatieroid_large_3d/ai_meatieroid_large_3d.png
+ai/sidescroller/meatieroid_medium_3d/ai_meatieroid_medium_3d.png
+ai/sidescroller/meatieroid_small_3d/ai_meatieroid_small_3d.png
 ai/topdown/ships/skillet/ai_skillet_64x64.png
 ai/topdown/ships/skillet_spot/ai_skillet_spot_64x64.png
 ai/topdown/ships/skillet_stripe/ai_skillet_stripe_64x64.png

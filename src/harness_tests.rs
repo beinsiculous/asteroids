@@ -6,6 +6,7 @@ use engine_core::prelude::*;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
 use crate::art::*;
+use crate::spawning::{wave_machine, Tumble};
 use crate::test_support::*;
 use crate::types::*;
 
@@ -19,29 +20,40 @@ fn ship_clip(harness: &engine_core::test_support::GameHarness<AsteroidsGame>, in
         .expect("the ship has a pose")
 }
 
-/// A meatieroid tumbles about its body, not its cell: the engine draws the cell's centre
-/// at the entity plus the sprite offset turned by the entity's rotation, and from there
-/// the body's centre — the offset's mirror in the cell — lands back on the entity, at
-/// every angle. Unsnapped: this is the placement, before pixel snapping rounds it.
+/// A meatieroid's roll is drawn, never turned: over one somersault every drawn frame shows
+/// once, in order from where he started and the way round he rolls, and the sprite stays
+/// upright on the entity.
 #[test]
-fn a_tumbling_meatieroid_turns_about_its_body() {
-    let mut harness = empty_field(GameMode::SinglePlayer, ChaosMode::Normal);
-    let rock = harness.context(|game, ctx| {
-        game.spawn_asteroid(ctx.world, AsteroidSize::Large, Vec2::new(200.0, 120.0), Vec2::ZERO, 1.4, crate::spawning::wave_machine())
-    });
-    let mut turned: f32 = 0.0;
-    for _ in 0..140 {
-        harness.step(FRAME, &[]);
-        let transform = *harness.world().get::<Transform2D>(rock).expect("the meatieroid lives");
-        let offset = harness.world().get::<Sprite>(rock).expect("drawn").offset;
-        assert_eq!(offset, MEATIEROID_LARGE.sprite_offset(), "the offset is the sheet's, unchanged by the tumble");
-        let turn = Vec2::from_angle(transform.rotation);
-        let cell_centre = transform.position + turn.rotate(offset);
-        let body_centre = cell_centre + turn.rotate(-offset);
-        assert!(body_centre.distance(transform.position) < 1e-3, "at {} rad the body drew off the entity", transform.rotation);
-        turned = turned.max(transform.rotation.abs());
+fn a_meatieroid_rolls_through_the_drawn_somersault() {
+    let drawn: Vec<u32> = sidecar(&MEATIEROID_LARGE).sheet.clips.iter()
+        .find(|(name, _)| name == TUMBLE).expect("the sheet draws it").1.frame_indices.clone();
+    let count = drawn.len();
+    for (backwards, start) in [(false, 0.0), (true, 0.0), (false, 0.5), (true, 0.75), (true, 1.0)] {
+        let mut harness = empty_field(GameMode::SinglePlayer, ChaosMode::Normal);
+        let tumble = Tumble { seconds: 1.8, backwards, start };
+        let rock = harness.context(|game, ctx| {
+            game.spawn_asteroid(ctx.world, AsteroidSize::Large, Vec2::new(200.0, 120.0), Vec2::ZERO, tumble, wave_machine())
+        });
+        let mut shown: Vec<u32> = Vec::new();
+        for _ in 0..(1.78 / FRAME) as usize {
+            harness.step(FRAME, &[]);
+            let animation = harness.world().get::<SpriteAnimation>(rock).expect("animated");
+            let cell = animation.active_clip().expect("rolling").frame_indices[animation.current_frame];
+            let sprite = harness.world().get::<Sprite>(rock).expect("drawn");
+            assert_eq!(Some(sprite.tex_region), animation.current_uv(), "the sprite shows another cell");
+            if shown.last() != Some(&cell) {
+                shown.push(cell);
+            }
+            assert_eq!(harness.world().get::<Transform2D>(rock).map(|t| t.rotation), Some(0.0), "the body turned");
+            assert_eq!(sprite.offset, MEATIEROID_LARGE.sprite_offset());
+        }
+        assert!(!harness.world().get::<RigidBody>(rock).expect("a body").can_rotate, "a knock could turn him");
+        let first = (start * count as f32) as usize;
+        let expected: Vec<u32> = (0..count)
+            .map(|step| drawn[if backwards { count + first % count - step } else { first + step } % count])
+            .collect();
+        assert_eq!(shown, expected, "{tumble:?}");
     }
-    assert!(turned > std::f32::consts::PI * 0.9, "the meatieroid turned only {turned} rad");
 }
 
 /// A shot leaves along the drawn heading: fired on each diagonal, it hits a small
@@ -66,10 +78,10 @@ fn a_shot_on_each_diagonal_hits_what_lies_on_it() {
     }
 }
 
-/// A split's children are born flexing, settle into `idle`, and are still there a second
+/// A split's children are born flexing, roll away facing us, and are still there a second
 /// later — the flex never despawns them. The shattered parent's `die` plays out and ends.
 #[test]
-fn split_children_flex_then_idle_and_live_on() {
+fn split_children_flex_then_tumble_and_live_on() {
     let mut harness = empty_field(GameMode::SinglePlayer, ChaosMode::Normal);
     let parent = place_meatieroid(&mut harness, AsteroidSize::Large, Vec2::new(-250.0, 150.0));
     harness.context(|game, ctx| game.shatter_asteroid(ctx, 0, parent));
@@ -83,11 +95,21 @@ fn split_children_flex_then_idle_and_live_on() {
     for &child in &children {
         assert_eq!(machine_state(&harness, child), ATTACK, "a child is born flexing");
     }
+    let facing = sidecar(&MEATIEROID_MEDIUM).sheet.clips.iter()
+        .find(|(name, _)| name == TUMBLE).expect("the sheet draws it").1.frame_indices[0];
+    let mut entered = vec![None; children.len()];
     for _ in 0..30 {
         harness.step(FRAME, &[]);
+        for (&child, entered) in children.iter().zip(&mut entered) {
+            let animation = harness.world().get::<SpriteAnimation>(child).expect("animated");
+            if animation.current_clip.as_deref() == Some(TUMBLE) && entered.is_none() {
+                *entered = Some(animation.active_clip().expect("rolling").frame_indices[animation.current_frame]);
+            }
+        }
     }
+    assert_eq!(entered, vec![Some(facing); children.len()], "a child rolls on from the way he faced");
     for &child in &children {
-        assert_eq!(machine_state(&harness, child), IDLE, "the flex settles into idle");
+        assert_eq!(machine_state(&harness, child), TUMBLE, "the flex rolls into the somersault");
     }
     for _ in 0..60 {
         harness.step(FRAME, &[]);
@@ -167,19 +189,18 @@ fn a_restart_or_a_quit_ends_every_one_shot() {
     }
 }
 
-/// A meatieroid drifting slower than physics' sleep threshold (40 px/s) keeps drifting
-/// and turning: in space nothing comes to rest, and one that fell asleep would stop dead
+/// A meatieroid drifting slower than physics' sleep threshold (40 px/s) keeps drifting: in space nothing comes to rest, and one that fell asleep would stop dead
 /// for the rest of the wave.
 #[test]
 fn a_slow_meatieroid_never_stops() {
     let mut harness = empty_field(GameMode::SinglePlayer, ChaosMode::Normal);
     let velocity = Vec2::new(35.0, 0.0);
     let rock = harness.context(|game, ctx| {
-        game.spawn_asteroid(ctx.world, AsteroidSize::Large, Vec2::new(-200.0, -150.0), velocity, 0.3, crate::spawning::wave_machine())
+        game.spawn_asteroid(ctx.world, AsteroidSize::Large, Vec2::new(-200.0, -150.0), velocity, Tumble::from_seed(AsteroidSize::Large, 0), wave_machine())
     });
     for _ in 0..360 {
         harness.step(FRAME, &[]);
     }
-    let (drift, spin) = harness.game().physics.get_body_velocity(rock).expect("the meatieroid has a body");
-    assert!((drift - velocity).length() < 0.01 && (spin - 0.3).abs() < 1e-3, "after six seconds it moves at {drift:?}, turning {spin}");
+    let (drift, _) = harness.game().physics.get_body_velocity(rock).expect("the meatieroid has a body");
+    assert!((drift - velocity).length() < 0.01, "after six seconds it moves at {drift:?}");
 }
