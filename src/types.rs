@@ -206,8 +206,6 @@ pub struct AsteroidsGame {
     pub(crate) title_art: Option<TitleArt>,
     /// The star tiles, under everything; they stay up under the menus.
     pub(crate) space: Option<EntityId>,
-    /// The deforming grid the engine simulates and draws between the night and the stars.
-    pub(crate) backdrop: Option<EntityId>,
     /// Detached one-shots still playing — a meatieroid's `die`, a pan's `crash`. Each ends
     /// itself with its clip and is forgotten the next frame; the list is how a restart or a
     /// quit ends the ones still playing.
@@ -245,7 +243,7 @@ pub struct AsteroidsGame {
     /// F1 toggles magenta collider outlines over the art.
     pub(crate) debug_colliders: bool,
 
-    /// Meteor Sizzle: the song, its moments' counts and the grid's pulse.
+    /// Meteor Sizzle: the song and its moments' counts.
     pub(crate) music: crate::music::Music,
 }
 
@@ -261,7 +259,6 @@ impl Default for AsteroidsGame {
             wardrobe: None,
             title_art: None,
             space: None,
-            backdrop: None,
             transient_visuals: Vec::new(),
             tex_id: 0,
             wave: 1,
@@ -273,7 +270,7 @@ impl Default for AsteroidsGame {
             state: GameState::TitleScreen { selection: 0 },
             chaos_mode: ChaosMode::Normal,
             frame_count: 0,
-            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_players(),
+            pause: PauseMenu::with_settings(crate::menu::settings_descriptor()).with_profile(),
             settings_menu: SettingsMenu::new(crate::menu::settings_descriptor()),
             debug_colliders: false,
             music: crate::music::Music::default(),

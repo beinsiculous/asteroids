@@ -1,4 +1,4 @@
-//! Label the seats independently of pan, mitt, color, and the local name.
+//! Label the seats with their players' codes and colors, whatever their pans and names.
 use crate::art::PAN_REACH;
 use crate::constants::{WIN_H, WIN_W};
 use crate::gameplay::entity_position;
@@ -51,12 +51,12 @@ impl AsteroidsGame {
             });
             let bottom = origin.y + HUD_HEIGHT * scale;
             let tags = pilot_tags(&ctx.game_ui_camera(), view, bottom, positions);
-            markers::draw(ctx.ui, tags);
+            markers::draw_seats(ctx.ui, tags, ctx.identities);
         }
         let scaled = ctx.touch.menu_scale() > 1.0;
         let base_size = ctx.touch.hud_font_size(16., 12.);
-        // A drop shadow keeps the letters distinct when a bright grid line
-        // passes behind them without obscuring flight near the top of the board.
+        // A drop shadow keeps the letters distinct when a bright star
+        // sits behind them without obscuring flight near the top of the board.
         let label = |ui: &mut UIContext, text: &str, rect: Rect, align: TextAlign, color: Color| {
             let bounds = place(rect);
             let size = base_size * scale;
@@ -114,10 +114,10 @@ impl AsteroidsGame {
                         };
                         label(
                             ctx.ui,
-                            &format!("P{} {score}  SHIPS {lives}", index + 1),
+                            &format!("{} {score}  SHIPS {lives}", ctx.identities.label(PlayerId(index as u8))),
                             Rect::new(left, 2., 286., 40.),
                             align,
-                            LETTERS,
+                            ctx.identities.color(PlayerId(index as u8)).color(),
                         );
                     }
                 }
@@ -185,6 +185,7 @@ impl AsteroidsGame {
                 pan.grid.uv_rect(0),
             );
             let (score, lives) = self.ship_hud(index);
+            let mut color = LETTERS;
             let line = match self.mode {
                 GameMode::SinglePlayer => {
                     label(
@@ -196,14 +197,18 @@ impl AsteroidsGame {
                     );
                     format!("SCORE {score}")
                 }
-                GameMode::TwoPlayerCoop => format!("P{} {score}  SHIPS {lives}", index + 1),
+                GameMode::TwoPlayerCoop => {
+                    let seat = PlayerId(index as u8);
+                    color = ctx.identities.color(seat).color();
+                    format!("{} {score}  SHIPS {lives}", ctx.identities.label(seat))
+                }
             };
             label(
                 ctx.ui,
                 &line,
                 Rect::new(left, 2., TEXT_WIDTH, 20.),
                 align,
-                LETTERS,
+                color,
             );
             if let Some(name) = self
                 .wardrobe

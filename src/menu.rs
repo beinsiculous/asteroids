@@ -44,7 +44,7 @@ pub(crate) fn title_label(item: TitleItem) -> &'static str {
         TitleItem::OnePlayer => "1 Player",
         TitleItem::TwoPlayerCoop => "2 Player Co-op",
         TitleItem::Achievements => "Achievements",
-        TitleItem::Players => "Players",
+        TitleItem::Players => "Profile",
         TitleItem::Settings => "Settings",
         TitleItem::Exit => "Exit",
     }
@@ -158,7 +158,7 @@ impl AsteroidsGame {
             // Mirror the runtime selection into the engine context so any
             // code reading ctx.chaos_mode agrees with self.chaos_mode.
             ctx.chaos_mode = self.chaos_mode;
-            self.start_game(ctx);
+            self.start_when_players_are_ready(ctx);
         }
     }
 }

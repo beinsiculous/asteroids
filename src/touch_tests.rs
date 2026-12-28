@@ -8,7 +8,7 @@ use crate::test_support::{drawn_at, title_harness, FRAME};
 use crate::types::*;
 
 #[test]
-fn the_enlarged_title_still_opens_players_at_the_drawn_label() {
+fn the_enlarged_title_still_opens_the_profile_at_the_drawn_label() {
     for screen in [PhoneScreen::Portrait, PhoneScreen::Landscape] {
         let mut harness = title_harness();
         harness.use_phone(screen);
@@ -26,7 +26,7 @@ fn the_enlarged_title_still_opens_players_at_the_drawn_label() {
             assert!(bounds.left() >= 0. && bounds.right() <= ctx.window_size.x);
             assert!(bounds.top() >= 0. && bounds.bottom() <= ctx.window_size.y);
         });
-        harness.tap_window(drawn_at(&harness, "Players"));
+        harness.tap_window(drawn_at(&harness, "Profile"));
         harness.steps(3, FRAME);
         assert!(harness.game().wardrobe.as_ref().unwrap().is_open());
     }

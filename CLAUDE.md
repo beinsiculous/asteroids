@@ -16,11 +16,11 @@ The game depends on the `insiculous_2d` engine by relative path (`../../insiculo
 
 ## Architecture
 
-This is a single-crate game (`insiculous_asteroids`, shown to players as **Meatieroids**) built on the in-house `insiculous_2d` ECS engine. `AsteroidsGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/lib.rs` — `init()` loads the font and the synced sheets and spawns only the star tiles and the deforming grid (ships and meatieroids spawn fresh in `start_game()` because ship count depends on the picked mode); achievements register in `register_achievements()`, which the engine calls before the window opens, and `cargo run -- --achievements-manifest <path>` exports the list. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/meatieroids/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes.
+This is a single-crate game (`insiculous_asteroids`, shown to players as **Meatieroids**) built on the in-house `insiculous_2d` ECS engine. `AsteroidsGame` (in `src/types.rs`) implements the engine's `Game` trait in `src/lib.rs` — `init()` loads the font and the synced sheets and spawns only the star tiles (ships and meatieroids spawn fresh in `start_game()` because ship count depends on the picked mode); achievements register in `register_achievements()`, which the engine calls before the window opens, and `cargo run -- --achievements-manifest <path>` exports the list. With `--features editor` the identical game runs inside the engine's scene editor via `editor_integration::run_game_with_editor`, and at `/playground/meatieroids/` in the browser (the same feature, built by the engine's `build_wasm.sh --kind editor` and served from the site); no game code changes between the modes.
 
-**State machine drives everything.** `GameState` (types.rs) dispatches the title, mode select, and achievements to `menu.rs`. Playing and GameOver fall through to `update_gameplay()` in `gameplay/mod.rs`, which coordinates ship control, physics, rock hits and waves, saucer flybys, and match lifecycle. Matches run until every ship is out of lives. `gameplay/flow.rs` owns starting, finishing, returning to the title, scoring, extra lives, and theme application.
+**State machine drives everything.** `GameState` (types.rs) dispatches the title, mode select, and achievements to `menu.rs`. Playing and GameOver fall through to `update_gameplay()` in `gameplay/mod.rs`, which coordinates ship control, physics, rock hits and waves, saucer flybys, and match lifecycle. Matches run until every ship is out of lives. `gameplay/flow.rs` owns starting, finishing, returning to the title, scoring and extra lives.
 
-**Everything is a sprite off a synced sheet** (`art.rs` holds one `SheetSpec` per sheet, the clip names, one draw depth per role and the colours; `art_tests.rs` re-measures every number from the PNGs). Back to front: the night is the clear colour (devil's-food `#241418`, decoded to linear by `night_clear_color()`), the engine's `GridBackdrop` draws behind the sprites, then the star `Tilemap` on its transparent ground, then the meatieroids, shots and pans. The game draws no lines of its own except F1's collider overlay. **The pan is drawn in sixteen headings**: its body's rotation is locked, `ShipState.heading` (radians, kept in [0, 2π)) turns, and the pure `ship_pose(heading, thrusting, play_time)` picks the nearest drawn heading's `idle_NN`/`thrust_NN` clip and a frame from the match clock, written onto the sprite every frame (`playing = false`). **Thrust and fire follow the drawn heading** (`heading_direction`), so a shot leaves in one of sixteen directions. **A meatieroid's roll is drawn**: his body's rotation is locked and he loops `tumble`, a whole somersault baked from his model, so the light stays on one side of him. `spawning::Tumble` gives each rock its own pace (`TUMBLE_SECONDS`), direction and starting frame, set once on his copy of the clip at spawn. A wave's meatieroid comes in tumbling; a split's children run `attack` → `tumble`, starting it face on. The sheets also hold `idle`, which no code plays. A shattered meatieroid's `die` and a lost life's `crash` are detached one-shots kept in `transient_visuals`, ended by a restart or a quit.
+**Everything is a sprite off a synced sheet** (`art.rs` holds one `SheetSpec` per sheet, the clip names, one draw depth per role and the colours; `art_tests.rs` re-measures every number from the PNGs). Back to front: the night is the clear colour (devil's-food `#241418`, decoded to linear by `night_clear_color()`), then the star `Tilemap` on its transparent ground, then the meatieroids, shots and pans. The game draws no lines of its own except F1's collider overlay. **The pan is drawn in sixteen headings**: its body's rotation is locked, `ShipState.heading` (radians, kept in [0, 2π)) turns, and the pure `ship_pose(heading, thrusting, play_time)` picks the nearest drawn heading's `idle_NN`/`thrust_NN` clip and a frame from the match clock, written onto the sprite every frame (`playing = false`). **Thrust and fire follow the drawn heading** (`heading_direction`), so a shot leaves in one of sixteen directions. **A meatieroid's roll is drawn**: his body's rotation is locked and he loops `tumble`, a whole somersault baked from his model, so the light stays on one side of him. `spawning::Tumble` gives each rock its own pace (`TUMBLE_SECONDS`), direction and starting frame, set once on his copy of the clip at spawn. A wave's meatieroid comes in tumbling; a split's children run `attack` → `tumble`, starting it face on. The sheets also hold `idle`, which no code plays. A shattered meatieroid's `die` and a lost life's `crash` are detached one-shots kept in `transient_visuals`, ended by a restart or a quit.
 
 **The game steps physics itself.** `AsteroidsGame` owns a `PhysicsSystem` (`PhysicsConfig::space()` — zero gravity) and calls `self.physics.update(ctx.world, ctx.delta_time)` inside `update_gameplay()`, followed by a single `take_collision_events()` drain shared by all consumers; stray bullets expire in the engine's frame tail (`ecs::LifetimeSystem`), which runs after the game's update — the game owns no lifetime system. Body recipes (spawning.rs):
 - **Ship**: dynamic, **rotation locked**, all damping zero, **sensor** circle collider (radius 11, centered on the bowl) — meatieroids must never physically deflect a ship, and co-op ships pass through each other. Flight model is the pure `integrate_ship` in gameplay/ship.rs: read rapier velocity, integrate thrust along the drawn heading/drag/clamp, push back with ONE `set_velocity` per frame.
@@ -31,11 +31,27 @@ Player shots use the physics event list to hit rocks and the visible cake saucer
 
 **Determinism convention: no RNG.** Every random-looking decision (speeds, tumbles, spawn points, split jitter) draws from `hash_f32` over a monotonic seed stream (`next_seed()` / `spawn_counter`). Wave rocks spawn on the window border via `spawn_position`, which walks 8 evenly spaced perimeter candidates from a hashed start and takes the first that clears `SAFE_SPAWN_DIST` (160 px) from every live ship, else the roomiest.
 
-**Screen wrap** (`wrap_entities` / pure `wrap_position`): toroidal field with a per-entity margin, across and up — the farthest drawn pixel (the pan’s plume; a meatieroid's fist to the side and his body above, or he would hide over the top for seconds) — so entities fully exit before re-entering. The native window is fixed at 800 × 600 (`main.rs`, the bare game only) because wrap, spawns, the grid and the stars all read that field. Writing `Transform2D.position` on a live dynamic body is a rapier teleport that preserves velocity (GPP-09) — proven by a sim test. Wrapping also runs during GameOver so leftover rocks keep circling behind the overlay.
+**Screen wrap** (`wrap_entities` / pure `wrap_position`): toroidal field with a per-entity margin, across and up — the farthest drawn pixel (the pan’s plume; a meatieroid's fist to the side and his body above, or he would hide over the top for seconds) — so entities fully exit before re-entering. The native window is fixed at 800 × 600 (`main.rs`, the bare game only) because wrap, spawns and the stars all read that field. Writing `Transform2D.position` on a live dynamic body is a rapier teleport that preserves velocity (GPP-09) — proven by a sim test. Wrapping also runs during GameOver so leftover rocks keep circling behind the overlay.
 
 **2-player co-op** (`GameMode::TwoPlayerCoop`): two ships share one rock field but keep per-ship lives, scores, bullets, streaks, and i-frames (`ShipState`; `entity: Option<EntityId>` becomes `None` when that ship is out — the survivor plays on; the match ends only when `coop_over` says every ship is done). Input goes through `ctx.players`: co-op ship `index` reads `PlayerId(index)`; single player merges P1+P2 (either keyboard cluster or pad flies the lone ship). Turn is `-move_x`, thrust is `move_y > 0` or MoveUp, fire is a fresh Action1. The seat fixes depth, burst color and peppercorn type through `Pilot::for_ship`. P1 fires black peppercorns and P2 fires white ones.
 
-**Players** uses the shared engine menu. The title edits both local seats. Pause exposes only the looks of human seats in the current match. The engine filters remote pilots. `src/wardrobe.rs` pairs compatible variants from `PAN_ART` with the required skillet’s grid and clip timeline. A missing optional sheet removes that choice and displays a notice. Apply switches the live texture and the short-lived crash, leaving transforms, heading, clip time, protection, shots and scores unchanged. Co-op numbers track positions at the seams and separate when ships overlap. Editor and harness rosters stay in memory. The browser’s local slot is `beinsiculous.games.meatieroids.players`. Party Room identities name only the seats.
+The engine's creator (`players_menu::Wardrobe`, `with_codes`) asks for letters, a color, a look
+and gear before a profile's first match: `start_when_players_are_ready` stands between the menu and
+the match, and `update.begin` starts it once everybody is ready. Pause changes the looks of local
+players in the current mode, and a new code waits for the next match (`begin_match`). The engine
+filters out remote seats. Run the wardrobe update before handling game input and keep the pause
+clock stopped while editing. Call a player by `ctx.identities.label` and `.color`, never by a seat
+number. `Wardrobe::label` is the longer name beside it, hidden while a Party Room shares the
+screen. The editor uses a temporary roster. On the site players live on the site's profile, and
+those saved before that in `beinsiculous.games.meatieroids.players` are only read. A native build keeps
+`meatieroids.players.json`. `list_wardrobe` lists the same looks for the site's player page. Scores and
+achievements stay in the existing device slots.
+
+`src/wardrobe.rs` pairs compatible variants from `PAN_ART` with the required skillet's grid and clip
+timeline. A missing optional sheet removes that choice and displays a notice. A change switches the
+live texture and the short-lived crash, leaving transforms, heading, clip time, protection, shots
+and scores as they are. In co-op each ship carries its pilot's letters, which track positions at the
+seams and separate when ships overlap.
 
 **Editor naming:** every spawned entity gets a `Name` component ("Frying Saucer", "Shot", "Meatieroid Large #7") so the editor hierarchy is readable — keep this when adding entities.
 
@@ -44,13 +60,13 @@ Player shots use the physics event list to hit rocks and the visible cake saucer
 - The renderer multiplies `Transform2D.scale` by `RENDER_UNIT = 80.0` to get pixel size — every sprite's scale is its `SheetSpec::scale()`, which draws the sheet at 1×. Pixel snap is on.
 - Collider shapes use **absolute pixels** and ignore `Transform2D.scale` entirely. Sprites and colliders are sized through different paths, so they can silently diverge — `F1` in-game (or `C` in the editor) overlays magenta collider outlines to check, and `art_tests.rs` holds the numbers to the pixels. Note the deliberate mismatches: the ship's collider (11) inside its drawn hull, and the meatieroids' arms and fists outside their body circles.
 
-**All tuning lives in `src/constants.rs`** (speeds, radii, split/wave tables, achievement thresholds, grid impulses), what is measured from the art lives in `src/art.rs`, and all entity creation lives in `src/spawning.rs`, spawned from those. Asteroid size tables (`ASTEROID_RADII/SCORES/SPEED_RANGES`) are indexed by `AsteroidSize::idx()` — keep index order Large, Medium, Small.
+**All tuning lives in `src/constants.rs`** (speeds, radii, split/wave tables, achievement thresholds), what is measured from the art lives in `src/art.rs`, and all entity creation lives in `src/spawning.rs`, spawned from those. Asteroid size tables (`ASTEROID_RADII/SCORES/SPEED_RANGES`) are indexed by `AsteroidSize::idx()` — keep index order Large, Medium, Small.
 
-**Chaos modes** (engine `ChaosMode`, picked on the ModeSelect screen and mirrored into `ctx.chaos_mode`): Insane = rock speeds ×1.6 and respawn i-frames halved; Ridiculous = large rocks split into 3 (not 2) and +1 rock per wave; Insiculous = both (`is_insane()`/`is_ridiculous()` both fire). `ChaosTheme::for_mode` colours the grid, the menus and the banner, and scales the particle counts; `apply_theme` recolours the grid on match start.
+**Chaos modes** (engine `ChaosMode`, picked on the ModeSelect screen and mirrored into `ctx.chaos_mode`): Insane = rock speeds ×1.6 and respawn i-frames halved; Ridiculous = large rocks split into 3 (not 2) and +1 rock per wave; Insiculous = both (`is_insane()`/`is_ridiculous()` both fire). `ChaosTheme::for_mode` colours the menus and the banner, and scales the particle counts.
 
 **Achievements.** The game registers twelve achievements in `achievements.rs` before the window opens. `cargo run -- --achievements-manifest <path>` exports the list. The native page uses `DISPLAY_SECTIONS` to show Wave Milestones and Score on the left and Skill on the right, including UFO Hunter for shooting down the saucer. Sharpshooter counts consecutive hits against the saucer and the rocks. Close Call and Double Tap count rock kills. Every 10,000 points earns an extra life for the ship that scored them.
 
-**Pause** is the engine `PauseMenu`, gated to `GameState::Playing` only. While paused the whole update is frozen; the engine holds the sprites and the grid still, and only F1's overlay is re-emitted.
+**Pause** is the engine `PauseMenu`, gated to `GameState::Playing` only. While paused the whole update is frozen; the engine holds the sprites still, and only F1's overlay is re-emitted.
 
 **Paths:** `engine_core::game_root!()` anchors everything, so `cargo run` works from any cwd. Assets in `assets/` (`fonts/font.ttf`, the synced `sprites/`, the song under `ai/music/` and its bank under `soundfonts/`); achievements persist to `saves/asteroids_achievements.json`, input bindings to `saves/input_settings.json`.
 
@@ -70,7 +86,7 @@ Dr. Maxwell's cake saucer alternates sides and cycles three flight lanes on a ma
 Meatieroids plays original AI-authored F-sharp-minor five-beat space-rock through
 `GameMusic` and the engine conductor. The editable project, original patches,
 recipes and full build/install/audition commands live in `music-source/README.md`.
-The game's moments, counts, source lifecycle and grid pulse remain unchanged.
+The game's moments, counts and source lifecycle remain unchanged.
 
 - **The song** is `assets/ai/music/ai_meatieroids.mid` and its native-save sidecar:
   32 bars of explicit5/4,160BPM480PPQ, exactly60seconds. The final EngineRoom bass
@@ -117,13 +133,6 @@ The game's moments, counts, source lifecycle and grid pulse remain unchanged.
   `start_game`, which every match start takes): none → requested again; the game's own → back to
   its top; another song (the Conductor panel's audition in the editor) → left alone. The counts run
   for the session; a match start never resets them.
-- **The pulse**: on each bar line the grid ripples under every live ship (one whose `entity` is
-  `Some`) with `BEAT_PULSE_STRENGTH` over `BEAT_PULSE_RADIUS`, on any other beat
-  `BEAT_PULSE_FRACTION` (a quarter; zero is bars only) of it — in 5/4 a bar every 1.875 s and four
-  lesser beats between. It is the Playing frame's last step, after the wrap, so the ripple lands
-  where the ship is drawn; nothing while paused (the frozen grid discards impulses), nothing in
-  `GameOver`, nothing on the frame a last life ends the match. Never on the meatieroids: a harness
-  test pins their sprite offsets.
 - **The pause menu keeps the engine's labels**, and its hint says nothing of the jam: a hint that
   does overflows the engine's 300 px pause panel (insiculous_2d#202), and the text waits on that.
   Only the pause menu jams.
@@ -132,7 +141,7 @@ The game's moments, counts, source lifecycle and grid pulse remain unchanged.
   was before it had music; each match start asks again.
 - **Telemetry**: every five seconds a `conductor=on …` line with the game's `shots`, `broken` (the
   three sizes summed, then `large`, `medium` and `small`), `thrusts`, `crashes`, `waves`, `lives`,
-  `jam_units`, `pulsed` and `refused`, at `info` when asked — `?telemetry=1` on the web page,
+  `jam_units` and `refused`, at `info` when asked — `?telemetry=1` on the web page,
   `MEATIEROIDS_TELEMETRY=1` natively. `init` ends with `meatieroids: init complete`, the line the
   boot measurement stops on.
 - **The bank** is `assets/soundfonts/ai_meatieroids.sf2`: original CC0 MIDI Evil
@@ -149,7 +158,7 @@ The game's moments, counts, source lifecycle and grid pulse remain unchanged.
   slot and the `meatieroids` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- The game bundle uses `/games/meatieroids/v17/`. The next editor build uses
+- The build with the player creator is `/games/meatieroids/v19/`; the next is v20. The next editor build uses
   `/playground/asteroids/v11/`; the site keeps the editor and its matching assets at
   `v10` until then. The matching site content and bundles
   are prepared in `insiculous_web`. Its dev/main merges deploy staging/production.

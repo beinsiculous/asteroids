@@ -2,7 +2,7 @@
 //!
 //! Centralizes the look of each event (a meatieroid busted, a pan crashed) so
 //! tuning happens in one place. The drawn one-shots (`die`, `crash`) play beside
-//! these; the deforming grid is the engine's `GridBackdrop`.
+//! these.
 
 use engine_core::prelude::*;
 

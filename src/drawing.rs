@@ -17,7 +17,8 @@ impl AsteroidsGame {
         if let Some(pilots) = self.wardrobe.as_ref().filter(|pilots| pilots.is_open()) {
             pilots.draw(ctx, |ui, preview, sheet| {
                 let (preview, clip) = crate::wardrobe::preview_pose(preview);
-                preview.draw(ui, sheet, clip, crate::art::SKILLET.cell);
+                let cell = crate::art::SKILLET.cell;
+                preview.close_up(ui, crate::art::PAN_IN_CELL, cell).draw(ui, sheet, clip, cell);
             });
         } else {
             match &self.state {
@@ -48,7 +49,7 @@ impl AsteroidsGame {
         let mut y = panel.begin(ctx.ui, &style);
         for (i, item) in TITLE_ITEMS.iter().enumerate() {
             let label = if *item == crate::menu::TitleItem::Players {
-                ctx.strings.tr_or("players.title", title_label(*item))
+                ctx.strings.tr_or("players.profileTitle", title_label(*item))
             } else { title_label(*item) };
             y = panel.item(ctx.ui, y, label, i as u8 == selection, &style);
         }
@@ -61,8 +62,8 @@ impl AsteroidsGame {
         for (row, player) in players.enumerate() {
             let key = |action| ctx.players.prompt_label(player, action);
             let line = format!(
-                "P{} {}/{} turn - {} thrust - {} fire",
-                row + 1,
+                "{}: {}/{} turn - {} thrust - {} fire",
+                ["1st", "2nd"][row],
                 key(GameAction::MoveLeft),
                 key(GameAction::MoveRight),
                 key(GameAction::MoveUp),
@@ -123,7 +124,7 @@ impl AsteroidsGame {
             let style = self.menu_style();
             let panel = MenuPanel::new("OUT OF SHIPS", Vec2::new(cx, cy), 400.0, 2).scaled(ctx.touch.menu_scale());
             let mut y = panel.begin(ctx.ui, &style);
-            y = panel.line(ctx.ui, y, &self.final_score_line(), &style);
+            y = panel.line(ctx.ui, y, &self.final_score_line(ctx.identities), &style);
             let players = ctx.players.for_match(self.mode == GameMode::SinglePlayer);
             let fire = |player| players.prompt_label(player, GameAction::Action1);
             let again = match ctx.touch.label(GameAction::Action1) {
@@ -145,7 +146,7 @@ impl AsteroidsGame {
     }
 
     /// Game-over score summary: the lone score in solo, both players in co-op.
-    fn final_score_line(&self) -> String {
+    fn final_score_line(&self, identities: &engine_core::players::SeatIdentities) -> String {
         match self.mode {
             GameMode::SinglePlayer => {
                 let (score, _) = self.ship_hud(0);
@@ -154,7 +155,8 @@ impl AsteroidsGame {
             GameMode::TwoPlayerCoop => {
                 let (s1, _) = self.ship_hud(0);
                 let (s2, _) = self.ship_hud(1);
-                format!("P1 {s1}   P2 {s2}   -   wave {}", self.wave)
+                let [first, second] = [PlayerId::P1, PlayerId::P2].map(|seat| identities.label(seat));
+                format!("{first} {s1}   {second} {s2}   -   wave {}", self.wave)
             }
         }
     }

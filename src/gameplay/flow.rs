@@ -1,5 +1,5 @@
 //! Match lifecycle: state-machine input during play, starting/ending a
-//! match, scoring, and pushing the chaos theme onto live entities.
+//! match, and scoring.
 
 use engine_core::prelude::*;
 
@@ -50,14 +50,13 @@ impl AsteroidsGame {
         self.destroy_all_bullets(ctx.world);
         self.destroy_all_asteroids(ctx.world);
         self.clear_transient_visuals(ctx.world);
+        self.seat_pilots(ctx);
         self.spawn_ships(ctx.world);
-        self.apply_theme(ctx.world);
         self.spawn_wave(ctx.world);
         self.state = GameState::Playing;
         self.music.game.restart(ctx);
-        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Pilot", "#3DFA7E"));
-        if self.mode == GameMode::TwoPlayerCoop {
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Pilot", "#F5C451"));
+        for seat in 0..self.mode.player_count() {
+            ctx.emit_room_cue(&ctx.identities.room_cue(PlayerId(seat as u8), "Pilot"));
         }
     }
 
@@ -168,16 +167,5 @@ impl AsteroidsGame {
             lives_earned += 1;
         }
         lives_earned
-    }
-
-    /// Push the current `chaos_mode`'s look onto the grid. The mode pick happens after
-    /// `init()` spawned it, so the colour it was born with is the boot mode's.
-    pub(crate) fn apply_theme(&mut self, world: &mut World) {
-        let color = ChaosTheme::for_mode(self.chaos_mode).grid_color;
-        if let Some(backdrop) = self.backdrop {
-            if let Some(grid) = world.get_mut::<GridBackdrop>(backdrop) {
-                grid.color = color;
-            }
-        }
     }
 }

@@ -1,6 +1,6 @@
 //! Meatieroids' music through the real game and the engine's harness, whose audio manager plays
 //! the committed song on its virtual clock: the sidecar, the bank and the score as committed, the
-//! seven moments and their sources, the order within a frame, the pause jam, the grid's pulse, a
+//! seven moments and their sources, the order within a frame, the pause jam, a
 //! match start deciding by the song in the slot, and a missing bank leaving the game silent.
 
 use std::path::PathBuf;
@@ -11,8 +11,7 @@ use engine_core::test_support::{GameHarness, InputEvent};
 use music_midi::rustysynth::SoundFont;
 use music_midi::{BackgroundScore, InstrumentSource, MusicalUnit, PartMode, PositionSnapshot, Quantize, SongData, SongFile};
 
-use crate::art::PAN_REACH;
-use crate::constants::{EXTRA_LIFE_EVERY, WAVE_CLEAR_DELAY, WIN_W};
+use crate::constants::{EXTRA_LIFE_EVERY, WAVE_CLEAR_DELAY};
 use crate::music::SONG_PATH;
 use crate::test_support::*;
 use crate::types::*;
@@ -100,7 +99,7 @@ fn every_key_of_the_shared_theme_sounds_on_each_of_its_three_instruments() {
 fn the_song_is_thirty_two_bars_of_five_four_at_160_and_its_drum_tiles_the_loop() {
     let song = committed_song();
     let meter = song.time_signatures().first().expect("a meter is written, not the 4/4 default");
-    assert_eq!((meter.tick, meter.numerator, meter.denominator), (0, 5, 4), "else the pulse's bars drift off the riff");
+    assert_eq!((meter.tick, meter.numerator, meter.denominator), (0, 5, 4), "else the bars drift off the riff");
     let loop_end = BackgroundScore::new(&song, &Default::default()).end_tick();
     assert_eq!(loop_end, 32 * BAR_TICKS, "the bass's final note ends it on a downbeat");
     let tempo = song.tempo_map();
@@ -299,88 +298,6 @@ fn the_pause_menu_jams_one_unit_a_move_and_nothing_on_open_confirm_the_pointer_o
 }
 
 #[test]
-fn a_beat_ripples_under_each_live_ship_where_the_frame_drew_it_after_the_wrap() {
-    let (mut harness, anchor) = anchored(GameMode::TwoPlayerCoop, ChaosMode::Normal);
-    let (survivor, out) = (ship(&harness, 0), ship(&harness, 1));
-    harness.context(|game, _| game.ships[1].lives = 1);
-    let spot = position_of(&harness, out);
-    place_meatieroid(&mut harness, AsteroidSize::Small, spot);
-    assert_eq!(next_trace(&mut harness), ["crash"]);
-    assert_eq!(harness.game().ships[1].entity, None, "player two is out; player one plays on");
-    assert_eq!(harness.game().state, GameState::Playing);
-    clear_but(&mut harness, anchor);
-    let past_the_edge = WIN_W / 2.0 + PAN_REACH + 4.0;
-    let (mut beats, mut frames) = (0, 0);
-    while beats < 2 {
-        frames += 1;
-        assert!(frames <= 600, "two beats within six hundred frames of wall time, not a hung suite");
-        harness.context(|game, ctx| {
-            game.ships[0].invincibility = 1.0;
-            ctx.world.get_mut::<Transform2D>(survivor).expect("a transform").position = Vec2::new(past_the_edge, 40.0);
-        });
-        std::thread::sleep(Duration::from_millis(3));
-        harness.step(FRAME, &[]);
-        let pulsed_at = harness.game().music.pulsed_at.clone();
-        if pulsed_at.is_empty() {
-            continue;
-        }
-        let drawn = position_of(&harness, survivor);
-        assert_eq!(pulsed_at, [drawn], "one anchor, the live ship where this frame drew it; the ship out of lives is none");
-        assert!(drawn.x < 0.0, "after the wrap, never at the edge it left");
-        beats += 1;
-    }
-}
-
-/// Beats the song has crossed, counted from its top.
-fn beats_into_the_song(harness: &GameHarness<AsteroidsGame>) -> u64 {
-    harness.audio().song_position().expect("playing").beat
-}
-
-#[test]
-fn no_beat_ripples_under_the_pause_menu_or_on_the_frame_the_last_life_ends_the_match() {
-    let (mut harness, _) = anchored(GameMode::SinglePlayer, ChaosMode::Normal);
-    key(&mut harness, KeyCode::Escape);
-    assert!(harness.game().pause.is_active());
-    let (pulsed, beat) = (harness.game().music.game.pulsed(), beats_into_the_song(&harness));
-    poll(&mut harness, Duration::from_secs(3), "two beats crossed under the pause menu", |harness| {
-        assert!(harness.game().music.pulsed_at.is_empty(), "nothing rippled under the menu");
-        beats_into_the_song(harness) >= beat + 2
-    });
-    assert_eq!(harness.game().music.game.pulsed(), pulsed, "no beat ripples a frozen grid");
-    key(&mut harness, KeyCode::Escape);
-    assert!(!harness.game().pause.is_active());
-
-    for attempt in 0.. {
-        assert!(attempt < 10, "a beat on the losing frame within ten tries");
-        let pan = ship(&harness, 0);
-        harness.context(|game, _| {
-            game.ships[0].lives = 1;
-            game.ships[0].invincibility = 0.0;
-        });
-        settle(&mut harness);
-        let position = harness.audio().song_position().expect("playing");
-        let seconds_a_beat = 60.0 / 160.0;
-        let next_beat = (position.seconds / seconds_a_beat).floor() * seconds_a_beat + seconds_a_beat;
-        std::thread::sleep(Duration::from_secs_f64(next_beat - position.seconds + 0.01));
-        let pulsed = harness.game().music.game.pulsed();
-        let spot = position_of(&harness, pan);
-        place_meatieroid(&mut harness, AsteroidSize::Small, spot);
-        harness.step(FRAME, &[]);
-        assert_eq!(harness.game().music.triggered, ["crash"]);
-        assert_eq!(harness.game().state, GameState::GameOver);
-        if harness.audio().beat_crossed(Subdivision::Beat) {
-            assert!(harness.game().music.pulsed_at.is_empty(), "the frame that ends the match ripples nothing");
-            assert_eq!(harness.game().music.game.pulsed(), pulsed);
-            return;
-        }
-        harness.context(|game, ctx| {
-            game.start_game(ctx);
-            game.destroy_all_asteroids(ctx.world);
-        });
-    }
-}
-
-#[test]
 fn the_song_plays_after_init_and_a_match_start_requests_it_into_an_empty_slot_or_takes_it_to_the_top() {
     let mut harness = title_harness();
     let own = format!("{}/{SONG_PATH}", asset_base().display());
@@ -393,7 +310,7 @@ fn the_song_plays_after_init_and_a_match_start_requests_it_into_an_empty_slot_or
     harness.context(|game, ctx| game.start_game(ctx));
     assert_eq!(harness.audio().song_label(), Some(own.as_str()), "an empty slot is requested into");
     hold_the_match(&mut harness);
-    poll(&mut harness, DRAINED, "the song past its first beat", |harness| beats_into_the_song(harness) >= 1);
+    poll(&mut harness, DRAINED, "the song past its first beat", |harness| harness.audio().song_position().is_some_and(|position| position.beat >= 1));
     let seeks = conductor(&harness).reconstructions;
     harness.context(|game, ctx| game.start_game(ctx));
     hold_the_match(&mut harness);

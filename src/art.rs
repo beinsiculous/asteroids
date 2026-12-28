@@ -53,6 +53,9 @@ pub(crate) fn pans() -> impl Iterator<Item = &'static SheetSpec> {
     })
 }
 
+/// The part of a pan's cell the pan and its mitt stay within, whichever way he idles.
+pub(crate) const PAN_IN_CELL: Rect = Rect { x: 7.0, y: 7.0, width: 50.0, height: 50.0 };
+
 /// Every pouring lip reaches between 17 and 18 pixels from the pivot.
 pub(crate) const PAN_SPOUT_REACH: f32 = 18.0;
 /// The wrap margin includes the entire exhaust plume.
@@ -118,8 +121,7 @@ pub(crate) const CRUMB_EMISSIVE: f32 = 0.6;
 
 // --- the stars ----------------------------------------------------------------------------
 
-/// Salt and pepper on a transparent ground: the night behind them is the clear colour and
-/// the grid draws between the two.
+/// Salt and pepper on a transparent ground: the night behind them is the clear colour.
 pub(crate) const SPACE: SheetSpec = SheetSpec {
     path: "sprites/ai_meatieroids_space_64x64.png",
     cell: Vec2::new(SPACE_TILE_PX, SPACE_TILE_PX),

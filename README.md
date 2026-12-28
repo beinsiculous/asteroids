@@ -4,13 +4,21 @@ Pilot the **Frying Saucer** through a belt of flexing meatballs in the Deion uni
 
 Built on the [insiculous_2d](../../insiculous_2d) engine for game 5 of the 20 Games Challenge. The site serves Meatieroids at `/games/meatieroids/`. The old `/games/asteroids/` address redirects there.
 
-## Players
+## Profile
 
-Choose **1 Player** or **2 Player Co-op** to fly immediately as a guest on a fresh device. To keep an outfit, open **Players** on the title screen. Select a seat, choose **New player**, and type a name or pick letters with the controller. Choose a sunny skillet or dumpling wok, try on a striped or polka-dot oven mitt, then choose **Apply**. Picking a profile already in the other seat swaps the pilots and leaves the controls in place.
+The first match asks who is playing, one picture at a time: one to three letters, a
+color, a look, and what to wear. A pilot who is already saved goes straight into the match.
+Everything on screen calls you by your letters, in your color.
 
-Press **Esc** or **Start** during flight and choose **Players** to change gear. Choose **None** to take the mitt off. **Cancel** discards the whole edit. Turn animation off to step through each heading by hand. P1 and P2 labels follow the ships even in matching outfits.
+Fly a sunny skillet or a dumpling wok, with a striped or a polka-dot oven mitt or
+none. Changing in mid-flight moves nothing.
 
-Names and outfits stay in this game on this device or browser. Guests keep an outfit for the session. A save warning tells you when changes will only last until you leave. Rename or delete a profile from the title screen. Scores and achievements stay with the device.
+Choose **Profile** on the title screen or in the pause menu to change any of it. New
+letters show from the next match. Nothing needs a keyboard, but you can type your letters.
+
+On the site a pilot belongs to your site profile and follows you from game to game. The
+desktop game keeps its own. If the game says **Session only**, changes last until you
+leave. Everyone on the device shares scores and achievements.
 
 ## Running
 
