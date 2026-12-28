@@ -151,20 +151,6 @@ pub(crate) fn spawn_space(world: &mut World, sheet: &SpriteSheet) -> EntityId {
     world.spawn().with(Name::new("Space")).with(Transform2D::new(anchor)).with(map).id()
 }
 
-/// Spawn the deforming grid: the engine simulates it and draws it behind the sprites,
-/// over the night and under the stars; gameplay events ripple it.
-pub(crate) fn spawn_backdrop(world: &mut World, theme: &ChaosTheme) -> EntityId {
-    world.spawn()
-        .with(Name::new("Grid Backdrop"))
-        .with(Transform2D::new(Vec2::ZERO))
-        .with(GridBackdrop {
-            draw_order: GridDrawOrder::BehindSprites,
-            color: theme.grid_color,
-            ..GridBackdrop::default()
-        })
-        .id()
-}
-
 /// The shot's turn for a flight along `velocity`: the art is drawn pointing up.
 pub(crate) fn shot_rotation(velocity: Vec2) -> f32 {
     velocity.y.atan2(velocity.x) - std::f32::consts::FRAC_PI_2

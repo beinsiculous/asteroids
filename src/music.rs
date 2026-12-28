@@ -4,15 +4,13 @@
 //! The background — a five-beat space-rock riff over driving bass, drums and lead answers
 //! — plays by itself from `init` on, through the menus and under the pause menu. Seven moments
 //! trigger the song's bindings, each on the source [`Music::play`] names for it; a move in the
-//! pause menu jams the `jam` counter-line; the grid ripples under each live ship on the song's
-//! bars and beats. The rules every game's song shares are the engine's `GameMusic` (its `start`
-//! is called on `game`); what is here is the game's moments, counts and pulse. A frame sends
+//! pause menu jams the `jam` counter-line. The rules every game's song shares are the engine's `GameMusic` (its `start`
+//! is called on `game`); what is here is the game's moments and counts. A frame sends
 //! each ship's thrust then its shot, then the breaks (and a life inside one), then the crashes,
 //! then the wave.
 
 use engine_core::prelude::*;
 
-use crate::gameplay::ripple_grid;
 use crate::types::AsteroidSize;
 
 /// The song under the asset base: an agent's first cut, under `ai/music` until a person's
@@ -29,12 +27,6 @@ pub(crate) const CRASH_BINDING: &str = "crash";
 pub(crate) const WAVE_BINDING: &str = "wave";
 pub(crate) const LIFE_BINDING: &str = "life";
 pub(crate) const MENU_BINDING: &str = "menu";
-/// A bar line's ripple under each live ship: a large meatieroid's break, felt and not a death.
-pub(crate) const BEAT_PULSE_STRENGTH: f32 = 320.0;
-pub(crate) const BEAT_PULSE_RADIUS: f32 = 120.0;
-/// A beat that is not a bar line ripples at this share of a bar's; zero pulses on the bars only.
-pub(crate) const BEAT_PULSE_FRACTION: f32 = 0.25;
-
 /// A moment the game plays, with the entity whose source it plays on where it has one: a
 /// ship's shot, a meatieroid of a size broken, a ship's thrust starting, a ship lost, the
 /// next wave arriving, an extra ship earned.
@@ -50,7 +42,7 @@ pub(crate) enum Moment {
 
 /// What the game itself sent, beside the conductor's counters: what a listener's ear is
 /// checked against. The counts run for the session; a match start never resets them. The
-/// jam and the pulse are counted by `GameMusic`.
+/// jam is counted by `GameMusic`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct MusicCounts {
     pub(crate) shots: u64,
@@ -71,9 +63,6 @@ pub(crate) struct Music {
     /// call order recorded for the same-frame order tests, never reconstructed.
     #[cfg(test)]
     pub(crate) triggered: Vec<&'static str>,
-    /// Where this frame's beat rippled the grid, one anchor a live ship.
-    #[cfg(test)]
-    pub(crate) pulsed_at: Vec<Vec2>,
 }
 
 impl Default for Music {
@@ -83,8 +72,6 @@ impl Default for Music {
             counts: MusicCounts::default(),
             #[cfg(test)]
             triggered: Vec::new(),
-            #[cfg(test)]
-            pulsed_at: Vec::new(),
         }
     }
 }
@@ -118,35 +105,16 @@ impl Music {
         }
     }
 
-    /// A running match's last step, after the wrap: a bar line ripples the grid under each of
-    /// `ships` — every live ship where it is drawn this frame — and another beat a quarter as
-    /// hard. Never called while paused (the frozen grid discards impulses) or off `Playing`.
-    pub(crate) fn pulse(&mut self, ctx: &mut GameContext, ships: &[Vec2]) {
-        let strength = match self.game.beat_pulse(ctx) {
-            Some(BeatPulse::Bar) => BEAT_PULSE_STRENGTH,
-            Some(BeatPulse::Beat) => BEAT_PULSE_STRENGTH * BEAT_PULSE_FRACTION,
-            None => return,
-        };
-        #[cfg(test)]
-        self.pulsed_at.extend_from_slice(ships);
-        for &ship in ships {
-            ripple_grid(ctx.world, ship, strength, BEAT_PULSE_RADIUS);
-        }
-    }
-
     /// Every frame, whatever the state: the engine's frame ring, telemetry and refusal
     /// lines, the telemetry ending in the game's counts.
     pub(crate) fn update(&mut self, ctx: &mut GameContext) {
         #[cfg(test)]
-        {
-            self.triggered.clear();
-            self.pulsed_at.clear();
-        }
-        let (counts, jam_units, pulsed) = (self.counts, self.game.jam_units(), self.game.pulsed());
+        self.triggered.clear();
+        let (counts, jam_units) = (self.counts, self.game.jam_units());
         let [large, medium, small] = counts.broken;
         self.game.update(ctx, || {
             format!(
-                "shots={} broken={} large={large} medium={medium} small={small} thrusts={} crashes={} waves={} lives={} jam_units={jam_units} pulsed={pulsed}",
+                "shots={} broken={} large={large} medium={medium} small={small} thrusts={} crashes={} waves={} lives={} jam_units={jam_units}",
                 counts.shots, large + medium + small, counts.thrusts, counts.crashes, counts.waves, counts.lives
             )
         });

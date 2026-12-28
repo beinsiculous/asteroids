@@ -277,7 +277,7 @@ fn the_shots_boxes_are_their_fly_frames() {
     assert!(pixels_on(BLACK_PEPPER.bounds.0.y + 0.5) > pixels_on(BLACK_PEPPER.bounds.1.y - 0.5), "the peppercorn leads its trail");
 }
 
-/// The stars sit on a transparent ground, so the grid and the night show between them.
+/// The stars sit on a transparent ground, so the night shows between them.
 #[test]
 fn the_space_tile_is_mostly_transparent() {
     let image = pixels(&SPACE);

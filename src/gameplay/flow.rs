@@ -1,5 +1,5 @@
 //! Match lifecycle: state-machine input during play, starting/ending a
-//! match, scoring, and pushing the chaos theme onto live entities.
+//! match, and scoring.
 
 use engine_core::prelude::*;
 
@@ -51,7 +51,6 @@ impl AsteroidsGame {
         self.destroy_all_asteroids(ctx.world);
         self.clear_transient_visuals(ctx.world);
         self.spawn_ships(ctx.world);
-        self.apply_theme(ctx.world);
         self.spawn_wave(ctx.world);
         self.state = GameState::Playing;
         self.music.game.restart(ctx);
@@ -168,16 +167,5 @@ impl AsteroidsGame {
             lives_earned += 1;
         }
         lives_earned
-    }
-
-    /// Push the current `chaos_mode`'s look onto the grid. The mode pick happens after
-    /// `init()` spawned it, so the colour it was born with is the boot mode's.
-    pub(crate) fn apply_theme(&mut self, world: &mut World) {
-        let color = ChaosTheme::for_mode(self.chaos_mode).grid_color;
-        if let Some(backdrop) = self.backdrop {
-            if let Some(grid) = world.get_mut::<GridBackdrop>(backdrop) {
-                grid.color = color;
-            }
-        }
     }
 }

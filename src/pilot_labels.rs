@@ -55,8 +55,8 @@ impl AsteroidsGame {
         }
         let scaled = ctx.touch.menu_scale() > 1.0;
         let base_size = ctx.touch.hud_font_size(16., 12.);
-        // A drop shadow keeps the letters distinct when a bright grid line
-        // passes behind them without obscuring flight near the top of the board.
+        // A drop shadow keeps the letters distinct when a bright star
+        // sits behind them without obscuring flight near the top of the board.
         let label = |ui: &mut UIContext, text: &str, rect: Rect, align: TextAlign, color: Color| {
             let bounds = place(rect);
             let size = base_size * scale;

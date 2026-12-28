@@ -13,7 +13,7 @@ arrangement, not a transposition of another game's score.
 final EngineRoom bass note-off and loaded end_tick are76800; no cue extends it.
 Every pitched backing/cue uses F#/A/C#/E, avoiding semitone/tritone clashes in every
 section. Background EngineRoom/OrbitRiff/CometAnswer/Kick/Snare/Hat select no cue.
-Production BeatPulse, source ownership and gameplay remain unchanged.
+Source ownership and gameplay remain unchanged.
 
 `meteor_sizzle.evil` and 8 original synth patch JSONs (plus built-in `maxwell`
 kick/snare and `chiptune` hat drum-kit instruments) are editable MIDI Evil

@@ -38,7 +38,7 @@ pub(crate) fn sidecar(spec: &SheetSpec) -> PreparedSheet {
 
 /// The title screen's world: the game's own config over the synced art, with no save
 /// paths so achievements and scores stay in memory, and one frame run so `init` has
-/// loaded the sheets and spawned the stars and the grid.
+/// loaded the sheets and spawned the stars.
 pub(crate) fn title_harness() -> GameHarness<AsteroidsGame> {
     let base = asset_base();
     let config = crate::game_config(base.to_str().expect("the asset path is UTF-8"));

@@ -5,7 +5,7 @@
 use engine_core::prelude::*;
 use std::collections::HashSet;
 
-use super::{entity_position, ripple_grid};
+use super::entity_position;
 use crate::achievements;
 use crate::art::*;
 use crate::constants::*;
@@ -227,7 +227,7 @@ impl AsteroidsGame {
     }
 
     /// Destroy a meatieroid hit by ship `ship_index`: its `die` plays where it was, beside
-    /// a burst and a grid ripple; then scoring, skill achievements, and
+    /// a burst; then scoring, skill achievements, and
     /// the split into smaller children, born at once. Score, streak, and the close-call
     /// check all follow the owning ship.
     pub(crate) fn shatter_asteroid(&mut self, ctx: &mut GameContext, ship_index: usize, entity: EntityId) {
@@ -252,8 +252,6 @@ impl AsteroidsGame {
 
         let theme = ChaosTheme::for_mode(self.chaos_mode);
         ctx.particles.spawn_burst(pos, &effects::asteroid_break_burst(rock.size, &theme, self.tex_id));
-        let (strength, radius) = GRID_IMPULSE_BREAK[rock.size.idx()];
-        ripple_grid(ctx.world, pos, strength, radius);
 
         self.award_projectile_hit(ctx, ship_index, rock.size.score());
         let ship_pos = self.ships[ship_index].entity.and_then(|s| entity_position(ctx.world, s));

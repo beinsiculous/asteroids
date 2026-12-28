@@ -2,7 +2,7 @@
 
 use engine_core::prelude::*;
 
-use super::{entity_position, ripple_grid};
+use super::entity_position;
 use crate::achievements;
 use crate::art::{BURNT_CRUMB, CAKE_SAUCER};
 use crate::constants::*;
@@ -169,7 +169,6 @@ impl AsteroidsGame {
 
         let theme = ChaosTheme::for_mode(self.chaos_mode);
         ctx.particles.spawn_burst(position, &effects::saucer_break_burst(&theme, self.tex_id));
-        ripple_grid(ctx.world, position, SAUCER_RIPPLE.0, SAUCER_RIPPLE.1);
     }
 }
 

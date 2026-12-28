@@ -18,7 +18,7 @@ fn main() {
     editor_integration::run_game_with_editor(AsteroidsGame::default(), config).unwrap();
     #[cfg(not(feature = "editor"))]
     {
-        // One design size: wrapping, the border spawns, the grid and the star tiles all
+        // One design size: wrapping, the border spawns and the star tiles all
         // read the 800x600 field, and the world never scales with a native window, so a
         // bigger one would wrap meatieroids mid-screen and run past the stars. Only the
         // bare game is locked — the editor needs room for its panels, and the web page

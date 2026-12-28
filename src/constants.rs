@@ -62,7 +62,6 @@ pub(crate) const SAUCER_BODY: (f32, f32) = (64.0, 36.0);
 pub(crate) const SAUCER_SETTLE_SECONDS: f32 = 0.9;
 pub(crate) const SAUCER_FIRE_CLEARANCE: f32 = 120.0;
 pub(crate) const SAUCER_SCORE: u32 = 350;
-pub(crate) const SAUCER_RIPPLE: (f32, f32) = (400.0, 135.0);
 pub(crate) const CRUMB_MUZZLE_OFFSET: f32 = 38.0;
 pub(crate) const CRUMB_SPEED: f32 = 220.0;
 pub(crate) const CRUMB_RADIUS: f32 = 4.0;
@@ -107,11 +106,6 @@ pub(crate) const DOUBLE_TAP_WINDOW: f32 = 0.5;
 pub(crate) const WAVE_MILESTONE: u32 = 5;
 pub(crate) const SCORE_TIER_1: u32 = 10_000;
 pub(crate) const SCORE_TIER_2: u32 = 30_000;
-
-// --- Grid impulses (strength, radius) ---
-pub(crate) const GRID_IMPULSE_BREAK: [(f32, f32); 3] =
-    [(320.0, 130.0), (220.0, 95.0), (150.0, 60.0)];
-pub(crate) const GRID_IMPULSE_SHIP_DEATH: (f32, f32) = (700.0, 160.0);
 
 // --- the collider overlay (F1) ---
 pub(crate) const DEBUG_COLLIDER_COLOR: Vec4 = Vec4::new(1.0, 0.2, 1.0, 0.9);

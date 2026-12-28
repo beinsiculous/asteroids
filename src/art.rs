@@ -118,8 +118,7 @@ pub(crate) const CRUMB_EMISSIVE: f32 = 0.6;
 
 // --- the stars ----------------------------------------------------------------------------
 
-/// Salt and pepper on a transparent ground: the night behind them is the clear colour and
-/// the grid draws between the two.
+/// Salt and pepper on a transparent ground: the night behind them is the clear colour.
 pub(crate) const SPACE: SheetSpec = SheetSpec {
     path: "sprites/ai_meatieroids_space_64x64.png",
     cell: Vec2::new(SPACE_TILE_PX, SPACE_TILE_PX),

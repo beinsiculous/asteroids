@@ -30,7 +30,7 @@ pub(crate) fn entity_position(world: &World, entity: EntityId) -> Option<Vec2> {
 }
 
 /// World positions of every ship that still has a live body — the set new
-/// rocks keep clear of, and the set ship-vs-rock hit checks iterate.
+/// rocks keep clear of.
 pub(crate) fn live_ship_positions(ships: &[ShipState], world: &World) -> Vec<Vec2> {
     ships
         .iter()
@@ -49,8 +49,7 @@ impl AsteroidsGame {
 
         // Pause gate: only an active match is pausable. While paused the whole
         // update is frozen — no physics step, no ship control, no timers; the
-        // overlay draws in the UI pass, and the engine holds the sprites and the
-        // grid still.
+        // overlay draws in the UI pass, and the engine holds the sprites still.
         if self.state == GameState::Playing {
             let action = self.pause.update_with_settings(ctx);
             if self.pause.take_players_request() {
@@ -105,13 +104,6 @@ impl AsteroidsGame {
         self.wrap_entities(ctx);
         self.pose_ships(ctx.world);
         self.emit_collider_overlay(ctx);
-        // The beat's ripple lands under each ship where this frame draws it: after the wrap,
-        // never at the far edge it just left. A last life lost this frame left `GameOver`,
-        // and the frame pulses nothing.
-        if self.state == GameState::Playing {
-            let ships = live_ship_positions(&self.ships, ctx.world);
-            self.music.pulse(ctx, &ships);
-        }
     }
 
     /// Outline every collider in bright magenta while F1 is on — the only line-buffer
@@ -141,8 +133,8 @@ impl AsteroidsGame {
         self.transient_visuals.retain(|one_shot| world.validate_entity(one_shot).is_ok());
     }
 
-    /// The match's sprites show only in a match (playing or game over); the stars and
-    /// the grid stay up under the menus. A ship blinks through its i-frames.
+    /// The match's sprites show only in a match (playing or game over); the stars
+    /// stay up under the menus. A ship blinks through its i-frames.
     pub(crate) fn update_entity_visibility(&self, ctx: &mut GameContext) {
         let in_match = matches!(self.state, GameState::Playing | GameState::GameOver);
         let entities: Vec<EntityId> = self.asteroids.iter().map(|rock| rock.entity)
@@ -159,9 +151,4 @@ impl AsteroidsGame {
             }
         }
     }
-}
-
-/// Queue a radial shockwave for the deforming grid; the engine applies it next frame.
-pub(crate) fn ripple_grid(world: &mut World, position: Vec2, strength: f32, radius: f32) {
-    ripple(world, GridImpulse::Radial { position, strength, radius, attractive: false });
 }

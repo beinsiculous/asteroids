@@ -10,7 +10,6 @@ use engine_core::prelude::*;
 use std::f32::consts::TAU;
 
 use super::entity_position;
-use super::ripple_grid;
 use super::rocks::circles_overlap;
 use crate::art::*;
 use crate::constants::*;
@@ -231,7 +230,7 @@ impl AsteroidsGame {
     }
 
     /// Destroy ship `index`: its crash plays where it was, turned to its drawn heading,
-    /// with a burst and a grid ripple, and it docks a life. At zero lives the body is
+    /// with a burst, and it docks a life. At zero lives the body is
     /// despawned and the survivor plays on; the match only ends once every ship is out
     /// (`coop_over`).
     fn kill_ship(&mut self, ctx: &mut GameContext, index: usize) {
@@ -253,8 +252,6 @@ impl AsteroidsGame {
 
         let theme = ChaosTheme::for_mode(self.chaos_mode);
         effects::ship_death_burst(ctx.particles, pos, art.burst_color, &theme, self.tex_id);
-        let (strength, radius) = GRID_IMPULSE_SHIP_DEATH;
-        ripple_grid(ctx.world, pos, strength, radius);
         self.music.play(ctx, Moment::Crash);
         ctx.emit_room_cue(&RoomCue::haptic(PlayerId(index as u8), "eliminate"));
 
