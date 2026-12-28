@@ -159,7 +159,7 @@ The game's moments, counts and source lifecycle remain unchanged.
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
 - The build with the player creator is `/games/meatieroids/v20/`. v21 says what letters are for and names each color; the next is v22. The editor, with the
-  modelled cast, is `/playground/asteroids/v12/`; its next build is v13. The matching site content and bundles
+  modelled cast, is `/playground/asteroids/v13/`; its next build is v14. The matching site content and bundles
   are prepared in `insiculous_web`. Its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.
