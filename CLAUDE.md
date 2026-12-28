@@ -142,7 +142,7 @@ The game's moments, counts and source lifecycle remain unchanged.
   slot and the `meatieroids` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- The game bundle uses `/games/meatieroids/v17/`. The next editor build uses
+- `dev` of the site serves `/games/meatieroids/v18/`; the next game build is v19. The next editor build uses
   `/playground/asteroids/v11/`; the site keeps the editor and its matching assets at
   `v10` until then. The matching site content and bundles
   are prepared in `insiculous_web`. Its dev/main merges deploy staging/production.
