@@ -97,6 +97,10 @@ impl Game for AsteroidsGame {
         achievements::register_all(achievements);
     }
 
+    fn list_wardrobe(&self) -> engine_core::players_menu::WardrobeListing {
+        engine_core::players_menu::WardrobeListing::from_sheets(&art::PAN_ART, art::IDLE_HEADINGS[0])
+    }
+
     fn init(&mut self, ctx: &mut GameContext) {
         // Resolve against the configured asset base so the same relative
         // path works natively (game dir) and on the web (VFS keys).
@@ -148,6 +152,8 @@ impl Game for AsteroidsGame {
                 ctx.time_scale = self.pause.time_scale();
                 self.emit_collider_overlay(ctx);
             }
+            // The last press on the creator starts the match, whose pieces were hidden until now.
+            self.update_entity_visibility(ctx);
             self.draw_ui(ctx);
             return;
         }

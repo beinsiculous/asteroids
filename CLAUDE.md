@@ -35,7 +35,23 @@ Player shots use the physics event list to hit rocks and the visible cake saucer
 
 **2-player co-op** (`GameMode::TwoPlayerCoop`): two ships share one rock field but keep per-ship lives, scores, bullets, streaks, and i-frames (`ShipState`; `entity: Option<EntityId>` becomes `None` when that ship is out — the survivor plays on; the match ends only when `coop_over` says every ship is done). Input goes through `ctx.players`: co-op ship `index` reads `PlayerId(index)`; single player merges P1+P2 (either keyboard cluster or pad flies the lone ship). Turn is `-move_x`, thrust is `move_y > 0` or MoveUp, fire is a fresh Action1. The seat fixes depth, burst color and peppercorn type through `Pilot::for_ship`. P1 fires black peppercorns and P2 fires white ones.
 
-**Players** uses the shared engine menu. The title edits both local seats. Pause exposes only the looks of human seats in the current match. The engine filters remote pilots. `src/wardrobe.rs` pairs compatible variants from `PAN_ART` with the required skillet’s grid and clip timeline. A missing optional sheet removes that choice and displays a notice. Apply switches the live texture and the short-lived crash, leaving transforms, heading, clip time, protection, shots and scores unchanged. Co-op numbers track positions at the seams and separate when ships overlap. Editor and harness rosters stay in memory. The browser’s local slot is `beinsiculous.games.meatieroids.players`. Party Room identities name only the seats.
+The engine's creator (`players_menu::Wardrobe`, `with_codes`) asks for letters, a color, a look
+and gear before a profile's first match: `start_when_players_are_ready` stands between the menu and
+the match, and `update.begin` starts it once everybody is ready. Pause changes the looks of local
+players in the current mode, and a new code waits for the next match (`begin_match`). The engine
+filters out remote seats. Run the wardrobe update before handling game input and keep the pause
+clock stopped while editing. Call a player by `ctx.identities.label` and `.color`, never by a seat
+number. `Wardrobe::label` is the longer name beside it, hidden while a Party Room shares the
+screen. The editor uses a temporary roster. On the site players live on the site's profile, and
+those saved before that in `beinsiculous.games.meatieroids.players` are only read. A native build keeps
+`meatieroids.players.json`. `list_wardrobe` lists the same looks for the site's player page. Scores and
+achievements stay in the existing device slots.
+
+`src/wardrobe.rs` pairs compatible variants from `PAN_ART` with the required skillet's grid and clip
+timeline. A missing optional sheet removes that choice and displays a notice. A change switches the
+live texture and the short-lived crash, leaving transforms, heading, clip time, protection, shots
+and scores as they are. In co-op each ship carries its pilot's letters, which track positions at the
+seams and separate when ships overlap.
 
 **Editor naming:** every spawned entity gets a `Name` component ("Frying Saucer", "Shot", "Meatieroid Large #7") so the editor hierarchy is readable — keep this when adding entities.
 
@@ -142,7 +158,7 @@ The game's moments, counts and source lifecycle remain unchanged.
   slot and the `meatieroids` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- `dev` of the site serves `/games/meatieroids/v18/`; the next game build is v19. The next editor build uses
+- The build with the player creator is `/games/meatieroids/v19/`; the next is v20. The next editor build uses
   `/playground/asteroids/v11/`; the site keeps the editor and its matching assets at
   `v10` until then. The matching site content and bundles
   are prepared in `insiculous_web`. Its dev/main merges deploy staging/production.

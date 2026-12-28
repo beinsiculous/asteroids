@@ -149,6 +149,19 @@ fn every_pan_and_mitt_turns_about_the_cell_centre() {
 /// A shot leaves just past the spout: the spout's tip reaches `PAN_SPOUT_REACH` along
 /// every heading, and nothing of the ship reaches past `PAN_REACH`, its wrap margin.
 #[test]
+fn an_idle_pan_stays_in_the_part_of_his_cell_the_creator_shows() {
+    let (min, max) = pans()
+        .flat_map(|spec| {
+            let image = pixels(spec);
+            let idle: Vec<u32> = IDLE_HEADINGS.iter().flat_map(|clip| frames(spec, clip)).collect();
+            idle.into_iter().filter_map(|frame| frame_box(&image, spec, frame)).collect::<Vec<_>>()
+        })
+        .reduce(|(min, max), (low, high)| (min.min(low), max.max(high)))
+        .expect("pans are drawn");
+    assert_eq!((min, max - min), (PAN_IN_CELL.position(), PAN_IN_CELL.size()));
+}
+
+#[test]
 fn the_spout_and_the_plume_reach_what_the_game_measured() {
     for spec in pans() {
         let image = pixels(spec);

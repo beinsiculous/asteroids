@@ -10,45 +10,24 @@ use engine_core::{
     players::{Outfit, Roster, Seat},
     players_menu::{Choice, Preview},
     prelude::*,
-    test_support::{DrawCommand, GameHarness, InputEvent},
+    test_support::{zap_and_boo, DrawCommand, GameHarness, InputEvent, SavedPlayers},
 };
 use KeyCode::*;
 
+const MITT: &str = PAN_ART[0].gear[0].0.label;
 type Flight = GameHarness<AsteroidsGame>;
 
 fn texture(run: &Flight, entity: EntityId) -> u32 {
     run.world().get::<Sprite>(entity).unwrap().texture_handle
 }
 
-fn change_mitt(run: &mut Flight, index: usize, key: KeyCode, confirm: bool) {
+/// From pause, dress a pilot.
+fn change_mitt(run: &mut Flight, index: usize, mitt: &str) {
     run.tap(ArrowDown);
     run.tap(Enter);
     assert!(run.game().wardrobe.as_ref().unwrap().is_open());
-    if run.game().mode == GameMode::TwoPlayerCoop {
-        if index == 1 {
-            run.tap(ArrowRight);
-        }
-        run.tap(ArrowDown);
-    }
-    run.tap(ArrowDown);
-    run.tap(key);
-    if confirm {
-        let back_to_seat = if run.game().mode == GameMode::TwoPlayerCoop {
-            2
-        } else {
-            1
-        };
-        for _ in 0..back_to_seat + 2 {
-            run.tap(ArrowUp);
-        }
-        run.tap(Enter);
-        if run.game().wardrobe.as_ref().unwrap().is_open() {
-            run.tap(Enter);
-        }
-    } else {
-        run.tap(Escape);
-    }
-    assert!(!run.game().wardrobe.as_ref().unwrap().is_open());
+    let seat = (run.game().mode == GameMode::TwoPlayerCoop).then_some([Seat::One, Seat::Two][index]);
+    run.dress_on_player_screen(seat, &[["Gear", mitt]]);
     assert!(run.game().pause.is_active());
 }
 
@@ -84,7 +63,7 @@ fn equipping_freezes_the_actual_thrust_pose_and_leaves_flight_and_shots_intact()
         let before = state(&run);
         assert_eq!(before.3.as_deref(), Some("thrust_04"));
         let bare = texture(&run, actor);
-        change_mitt(&mut run, index, ArrowRight, true);
+        change_mitt(&mut run, index, MITT);
         assert_eq!(state(&run), before);
         assert_ne!(texture(&run, actor), bare);
         let equipped = texture(&run, actor);
@@ -97,11 +76,7 @@ fn equipping_freezes_the_actual_thrust_pose_and_leaves_flight_and_shots_intact()
         run.step(FRAME, &[]);
         assert_ne!(position_of(&run, actor), before.1);
         run.tap(Escape);
-        change_mitt(&mut run, index, ArrowLeft, false);
-        assert_eq!(texture(&run, actor), equipped);
-        run.tap(Escape);
-        run.tap(Escape);
-        change_mitt(&mut run, index, ArrowLeft, true);
+        change_mitt(&mut run, index, "None");
         assert_eq!(texture(&run, actor), bare);
     }
 }
@@ -121,7 +96,7 @@ fn a_mitt_follows_the_crash_and_the_respawn_without_resetting_protection() {
     let protection = run.game().ships[0].invincibility;
     assert!(protection > 0.);
     assert_eq!(texture(&run, crash), bare);
-    change_mitt(&mut run, 0, ArrowRight, true);
+    change_mitt(&mut run, 0, MITT);
     assert_eq!(run.game().ships[0].invincibility, protection);
     assert_eq!(
         run.world().get::<Transform2D>(crash).unwrap().rotation,
@@ -145,13 +120,14 @@ fn remote_handoff_cancels_a_draft_and_preserves_only_the_local_pick() {
     let second = ship(&run, 1);
     let bare = texture(&run, first);
     run.tap(Escape);
-    change_mitt(&mut run, 1, ArrowRight, true);
+    change_mitt(&mut run, 1, MITT);
     let dressed = texture(&run, second);
     assert_ne!(dressed, bare);
     run.tap(Enter);
     assert!(run.game().wardrobe.as_ref().unwrap().is_open());
-    run.tap(ArrowDown);
-    run.tap(ArrowRight);
+    for name in ["Gear", MITT] {
+        run.choose_on_player_screen(name);
+    }
     run.step(
         FRAME,
         &[InputEvent::RemotePlayerUpdated {
@@ -195,7 +171,7 @@ fn a_restored_wok_flies_on_the_first_launch_without_opening_players() {
         );
         assert_eq!(
             game.wardrobe.as_ref().unwrap().label(0).as_deref(),
-            Some("Pip (1)")
+            Some("Pip")
         );
     });
 }
@@ -206,12 +182,9 @@ fn title_players_returns_to_the_same_row_and_launches_the_selected_wok() {
     let selection = title_index(TitleItem::Players);
     run.game_mut().state = GameState::TitleScreen { selection };
     let bare = run.game().sheets.pans[0].texture.id;
-    for key in [
-        Enter, ArrowDown, ArrowDown, ArrowDown, ArrowRight, ArrowUp, ArrowUp, ArrowUp, ArrowUp,
-        ArrowUp, Enter, Enter,
-    ] {
-        run.tap(key);
-    }
+    run.tap(Enter);
+    run.choose_on_player_screen("Continue");
+    run.dress_on_player_screen(None, &[["Look", "Dumpling wok"]]);
     assert_eq!(run.game().state, GameState::TitleScreen { selection });
     assert!(!run.game().wardrobe.as_ref().unwrap().is_open());
     let wok = run.game().sheets.pans[0].texture.id;
@@ -262,7 +235,7 @@ fn a_fitted_mitt_follows_the_wrap_and_fires_along_each_drawn_heading() {
         let direction = Vec2::from_angle(angle);
         let (thrust, fire) = [(KeyW, Space), (ArrowUp, Enter)][index];
         run.tap(Escape);
-        change_mitt(&mut run, index, ArrowRight, true);
+        change_mitt(&mut run, index, MITT);
         let dressed = texture(&run, actor);
         run.tap(Escape);
         run.game_mut().ships[index].heading = angle;
@@ -318,4 +291,76 @@ fn crash_sparks_clear_the_pan_and_keep_the_same_particle_budget_in_every_mode() 
             assert!(spark.velocity.dot(offset) > 0.);
         }
     }
+}
+
+#[test]
+fn a_first_flight_waits_for_the_creator_and_saved_pilots_just_load() {
+    let saved = SavedPlayers::new("meatieroids");
+    let launch = || {
+        let mut run = title_harness();
+        run.context(|game, ctx| game.wardrobe = Some(load_pilots(ctx, &game.sheets, saved.roster())));
+        for _ in 0..title_index(TitleItem::TwoPlayerCoop) {
+            run.tap(ArrowDown);
+        }
+        run.tap(Enter);
+        run.tap(Enter);
+        run
+    };
+    let mut run = launch();
+    assert!(run.player_screen_is_open());
+    assert!(matches!(run.game().state, GameState::ModeSelect { .. }));
+    run.tap(Escape);
+    assert_eq!(run.game().state, GameState::ModeSelect { selection: 0 }, "leaving starts nothing");
+    run.tap(Enter);
+    assert!(run.press_through_the_creator() > 2);
+    assert_eq!(run.game().state, GameState::Playing);
+    assert_eq!(launch().game().state, GameState::Playing);
+}
+
+#[test]
+fn pilots_go_by_their_codes_and_colors_on_every_screen() {
+    let mut run = title_harness();
+    let looks = [Outfit::new("wok", None), Outfit::new("skillet", None)];
+    run.context(|game, ctx| game.wardrobe = Some(load_pilots(ctx, &game.sheets, zap_and_boo(looks))));
+    run.step(FRAME, &[]);
+    assert_eq!(run.texts_naming_a_seat(), [""; 0]);
+    run.context(|game, ctx| {
+        game.mode = GameMode::TwoPlayerCoop;
+        game.start_game(ctx);
+    });
+    run.step(FRAME, &[]);
+    for label in ["ZAP", "BOO", "ZAP 0  SHIPS 3", "BOO 0  SHIPS 3"] {
+        assert!(run.draws_text(label), "{label}");
+    }
+    assert_eq!(run.context(|_, ctx| ctx.identities.color(PlayerId::P2).id()), "mint");
+    assert_eq!(run.texts_naming_a_seat(), [""; 0]);
+    let wok = texture(&run, ship(&run, 0));
+    run.context(|_, ctx| assert_eq!(ctx.assets.texture_path(wok), Some(PAN_ART[1].bare.path)));
+    run.game_mut().state = GameState::GameOver;
+    run.step(FRAME, &[]);
+    assert!(run.draws_text("ZAP 0   BOO 0   -   wave 1"));
+    assert_eq!(run.texts_naming_a_seat(), [""; 0]);
+}
+
+#[test]
+fn every_listed_pan_can_be_worn() {
+    let listing = AsteroidsGame::default().list_wardrobe();
+    assert_eq!(listing.looks.len(), PAN_ART.len());
+    let mut run = title_harness();
+    run.context(|game, ctx| game.open_players(ctx, engine_core::players_menu::Entry::Title));
+    run.step(FRAME, &[]);
+    run.choose_on_player_screen("Continue");
+    for look in &listing.looks {
+        for name in ["Look", look.choice.label, "Gear"].into_iter().chain(look.gear.iter().map(|(gear, _)| gear.label)) {
+            run.choose_on_player_screen(name);
+        }
+    }
+}
+
+#[test]
+fn the_wardrobe_the_site_reads_can_be_written() {
+    let folder = std::env::temp_dir().join(format!("asteroids-wardrobe-{}", std::process::id()));
+    let written = AsteroidsGame::default().list_wardrobe().write(&folder.join("wardrobe.json"), &crate::test_support::asset_base(), &Strings::default());
+    std::fs::remove_dir_all(&folder).ok();
+    written.expect("every listed sheet and clip");
 }

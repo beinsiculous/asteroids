@@ -50,13 +50,13 @@ impl AsteroidsGame {
         self.destroy_all_bullets(ctx.world);
         self.destroy_all_asteroids(ctx.world);
         self.clear_transient_visuals(ctx.world);
+        self.seat_pilots(ctx);
         self.spawn_ships(ctx.world);
         self.spawn_wave(ctx.world);
         self.state = GameState::Playing;
         self.music.game.restart(ctx);
-        ctx.emit_room_cue(&RoomCue::identity(PlayerId::P1, "Player 1 — Pilot", "#3DFA7E"));
-        if self.mode == GameMode::TwoPlayerCoop {
-            ctx.emit_room_cue(&RoomCue::identity(PlayerId::P2, "Player 2 — Pilot", "#F5C451"));
+        for seat in 0..self.mode.player_count() {
+            ctx.emit_room_cue(&ctx.identities.room_cue(PlayerId(seat as u8), "Pilot"));
         }
     }
 
