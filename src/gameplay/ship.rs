@@ -168,7 +168,9 @@ impl AsteroidsGame {
                 let thrust = players.move_y(PlayerId::P1, ctx.input) > 0.0
                     || players.move_y(PlayerId::P2, ctx.input) > 0.0
                     || players.is_active(PlayerId::P1, GameAction::MoveUp, ctx.input)
-                    || players.is_active(PlayerId::P2, GameAction::MoveUp, ctx.input);
+                    || players.is_active(PlayerId::P2, GameAction::MoveUp, ctx.input)
+                    || players.is_active(PlayerId::P1, GameAction::Custom(3), ctx.input)
+                    || players.is_active(PlayerId::P2, GameAction::Custom(3), ctx.input);
                 let fire = players.just_activated(PlayerId::P1, GameAction::Action1, ctx.input)
                     || players.just_activated(PlayerId::P2, GameAction::Action1, ctx.input);
                 (-move_x, thrust, fire)
@@ -177,7 +179,8 @@ impl AsteroidsGame {
                 let player = PlayerId(index as u8);
                 let move_x = ctx.players.move_x(player, ctx.input);
                 let thrust = ctx.players.move_y(player, ctx.input) > 0.0
-                    || ctx.players.is_active(player, GameAction::MoveUp, ctx.input);
+                    || ctx.players.is_active(player, GameAction::MoveUp, ctx.input)
+                    || ctx.players.is_active(player, GameAction::Custom(3), ctx.input);
                 let fire = ctx.players.just_activated(player, GameAction::Action1, ctx.input);
                 (-move_x, thrust, fire)
             }

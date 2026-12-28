@@ -34,7 +34,7 @@ The same build runs in the browser at [beinsiculous.com/playground/meatieroids/]
 
 ## Controls
 
-On a touch screen the controls are on the screen: left and right, Thrust and Fire, beside Menu, which pauses or goes back. Tap a menu row to choose it.
+On a touch screen, slide up from the turn pad to thrust while firing. Stay near the middle to fly straight or slide sideways to turn. Left, Right, Thrust and Fire also work as buttons. The screen controls player one. A second player can fly with a joined phone. Menu pauses or goes back. Tap a menu row to choose it.
 
 | Action | P1 keyboard | P2 keyboard | Gamepad (per player) |
 |---|---|---|---|

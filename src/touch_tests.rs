@@ -100,3 +100,59 @@ fn portrait_phone_score_wave_and_ships_stay_at_least_twelve_css_px_in_the_top_ba
         }
     }
 }
+
+#[test]
+fn a_deliberate_climb_adds_thrust_while_the_other_thumb_fires() {
+    for screen in [PhoneScreen::Portrait, PhoneScreen::Landscape] {
+        for mode in [GameMode::SinglePlayer, GameMode::TwoPlayerCoop] {
+            let mut run = crate::test_support::empty_field(mode, ChaosMode::Insane);
+            run.use_phone(screen);
+            run.steps(3, FRAME);
+            let left = run.control_for(GameAction::MoveLeft);
+            let fire = run.control_for(GameAction::Action1);
+            let heading = run.game().ships[0].heading;
+            run.finger(1, TouchPhase::Started, left);
+            run.step(FRAME, &[]);
+            assert_ne!(run.game().ships[0].heading, heading);
+            assert!(!run.game().ships[0].thrusting);
+            // Harness positions are physical pixels at twice the CSS scale.
+            for (distance, expected) in [(18., false), (42., true), (26., true), (12., false)] {
+                run.finger(1, TouchPhase::Moved, left - Vec2::Y * distance * 2.0);
+                if distance == 42. {
+                    run.finger(2, TouchPhase::Started, fire);
+                }
+                run.step(FRAME, &[]);
+                assert_eq!(run.game().ships[0].thrusting, expected, "{distance}");
+                if expected {
+                    assert!(!run.game().ships[0].bullets.is_empty());
+                }
+            }
+            let right = run.control_for(GameAction::MoveRight);
+            let straight = (left + right) * 0.5 - Vec2::Y * 86.0;
+            let direction = run.game().ships[0].heading;
+            run.finger(1, TouchPhase::Moved, straight);
+            run.step(FRAME, &[]);
+            assert_eq!(run.game().ships[0].heading, direction);
+            assert!(run.game().ships[0].thrusting);
+            run.finger(1, TouchPhase::Cancelled, straight);
+            run.step(FRAME, &[]);
+            assert!(!run.game().ships[0].thrusting);
+        }
+    }
+}
+
+#[test]
+fn the_phone_climb_has_no_desktop_binding_and_reaches_only_the_guest_ship() {
+    use engine_core::test_support::InputEvent;
+    let mut run = crate::test_support::empty_field(GameMode::TwoPlayerCoop, ChaosMode::Normal);
+    run.context(|_, ctx| {
+        for player in [PlayerId::P1, PlayerId::P2] {
+            assert!(ctx.players.player(player).unwrap().bindings(GameAction::Custom(3)).is_empty());
+        }
+    });
+    run.step(FRAME, &[InputEvent::RemotePlayerUpdated {
+        player: PlayerId::P2, action_mask: REMOTE_ACTION_CUSTOM[3], move_x: 0., move_y: 0.,
+    }]);
+    assert!(!run.game().ships[0].thrusting);
+    assert!(run.game().ships[1].thrusting);
+}

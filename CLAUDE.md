@@ -33,7 +33,7 @@ Player shots use the physics event list to hit rocks and the visible cake saucer
 
 **Screen wrap** (`wrap_entities` / pure `wrap_position`): toroidal field with a per-entity margin, across and up — the farthest drawn pixel (the pan’s plume; a meatieroid's fist to the side and his body above, or he would hide over the top for seconds) — so entities fully exit before re-entering. The native window is fixed at 800 × 600 (`main.rs`, the bare game only) because wrap, spawns and the stars all read that field. Writing `Transform2D.position` on a live dynamic body is a rapier teleport that preserves velocity (GPP-09) — proven by a sim test. Wrapping also runs during GameOver so leftover rocks keep circling behind the overlay.
 
-**2-player co-op** (`GameMode::TwoPlayerCoop`): two ships share one rock field but keep per-ship lives, scores, bullets, streaks, and i-frames (`ShipState`; `entity: Option<EntityId>` becomes `None` when that ship is out — the survivor plays on; the match ends only when `coop_over` says every ship is done). Input goes through `ctx.players`: co-op ship `index` reads `PlayerId(index)`; single player merges P1+P2 (either keyboard cluster or pad flies the lone ship). Turn is `-move_x`, thrust is `move_y > 0` or MoveUp, fire is a fresh Action1. The seat fixes depth, burst color and peppercorn type through `Pilot::for_ship`. P1 fires black peppercorns and P2 fires white ones.
+**2-player co-op** (`GameMode::TwoPlayerCoop`): two ships share one rock field but keep per-ship lives, scores, bullets, streaks, and i-frames (`ShipState`; `entity: Option<EntityId>` becomes `None` when that ship is out — the survivor plays on; the match ends only when `coop_over` says every ship is done). Input goes through `ctx.players`: co-op ship `index` reads `PlayerId(index)`; single player merges P1+P2 (either keyboard cluster or pad flies the lone ship). Turn is `-move_x`, thrust is `move_y > 0`, MoveUp or the touch climb (`Custom(3)`), fire is a fresh Action1. The seat fixes depth, burst color and peppercorn type through `Pilot::for_ship`. P1 fires black peppercorns and P2 fires white ones.
 
 The engine's creator (`players_menu::Wardrobe`, `with_codes`) asks for letters, a color, a look
 and gear before a profile's first match: `start_when_players_are_ready` stands between the menu and
@@ -158,7 +158,7 @@ The game's moments, counts and source lifecycle remain unchanged.
   slot and the `meatieroids` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- The build with the player creator is `/games/meatieroids/v19/`; the next is v20. The editor, with the
+- The build with the player creator is `/games/meatieroids/v20/`; the next is v21. The editor, with the
   modelled cast, is `/playground/asteroids/v11/`; its next build is v12. The matching site content and bundles
   are prepared in `insiculous_web`. Its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
