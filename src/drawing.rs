@@ -15,10 +15,10 @@ impl AsteroidsGame {
 
     pub(crate) fn draw_ui(&self, ctx: &mut GameContext) {
         if let Some(pilots) = self.wardrobe.as_ref().filter(|pilots| pilots.is_open()) {
-            pilots.draw(ctx, |ui, preview, sheet| {
+            pilots.draw(ctx, |ui, preview, pan| {
                 let (preview, clip) = crate::wardrobe::preview_pose(preview);
-                let cell = crate::art::SKILLET.cell;
-                preview.close_up(ui, crate::art::PAN_IN_CELL, cell).draw(ui, sheet, clip, cell);
+                let cell = crate::art::SPAGHETTI.cell;
+                preview.close_up(ui, crate::art::PAN_IN_CELL, cell).draw_dressed(ui, &pan.sheet, &pan.mitt, clip, cell);
             });
         } else {
             match &self.state {

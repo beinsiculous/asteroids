@@ -3,7 +3,7 @@ use crate::art::PAN_REACH;
 use crate::constants::{WIN_H, WIN_W};
 use crate::gameplay::entity_position;
 use crate::types::{AsteroidsGame, GameMode, GameState};
-use engine_core::players_menu::markers;
+use engine_core::players_menu::{draw_dressed_cell, markers};
 use engine_core::prelude::*;
 
 const LETTERS: Color = Color::new(1., 0.97, 0.87, 1.);
@@ -85,12 +85,7 @@ impl AsteroidsGame {
                 match self.mode {
                     GameMode::SinglePlayer => {
                         let pan = &self.sheets.pans[0];
-                        ctx.ui.image_region(
-                            place(Rect::new(0., 3., PORTRAIT, PORTRAIT)),
-                            pan.texture.id,
-                            Color::WHITE,
-                            pan.grid.uv_rect(0),
-                        );
+                        draw_dressed_cell(ctx.ui, place(Rect::new(0., 3., PORTRAIT, PORTRAIT)), &pan.sheet, &pan.mitt, 0, false);
                         label(
                             ctx.ui,
                             &format!("SCORE {score}"),
@@ -178,12 +173,7 @@ impl AsteroidsGame {
                 (WIN_W - COLUMN, WIN_W - PORTRAIT, TextAlign::Right)
             };
             // Every compatible sheet starts with the east-facing coast.
-            ctx.ui.image_region(
-                place(Rect::new(icon, 3., PORTRAIT, PORTRAIT)),
-                pan.texture.id,
-                Color::WHITE,
-                pan.grid.uv_rect(0),
-            );
+            draw_dressed_cell(ctx.ui, place(Rect::new(icon, 3., PORTRAIT, PORTRAIT)), &pan.sheet, &pan.mitt, 0, false);
             let (score, lives) = self.ship_hud(index);
             let mut color = LETTERS;
             let line = match self.mode {

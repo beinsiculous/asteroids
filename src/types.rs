@@ -2,6 +2,7 @@ use engine_core::prelude::*;
 
 use crate::art::Pilot;
 use crate::constants::*;
+use crate::wardrobe::Pan;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum GameState {
@@ -146,7 +147,7 @@ pub(crate) struct SaucerEncounter {
 
 /// Every loaded sheet. Placeholders until `init` loads the synced art.
 pub(crate) struct Sheets {
-    pub(crate) pans: [SpriteSheet; 2],
+    pub(crate) pans: [Pan; 2],
     pub(crate) meatieroid_large: SpriteSheet,
     pub(crate) meatieroid_medium: SpriteSheet,
     pub(crate) meatieroid_small: SpriteSheet,
@@ -177,7 +178,7 @@ impl Sheets {
 impl Default for Sheets {
     fn default() -> Self {
         Self {
-            pans: std::array::from_fn(|_| SpriteSheet::placeholder()),
+            pans: std::array::from_fn(|_| Pan::bare(SpriteSheet::placeholder())),
             meatieroid_large: SpriteSheet::placeholder(),
             meatieroid_medium: SpriteSheet::placeholder(),
             meatieroid_small: SpriteSheet::placeholder(),
@@ -201,7 +202,7 @@ pub struct AsteroidsGame {
     pub(crate) asteroids: Vec<Asteroid>,
     pub(crate) saucer: SaucerEncounter,
     pub(crate) sheets: Sheets,
-    pub(crate) wardrobe: Option<engine_core::players_menu::Wardrobe<SpriteSheet>>,
+    pub(crate) wardrobe: Option<engine_core::players_menu::Wardrobe<Pan>>,
     /// Meatieroids' title art over the title menu; `None` keeps the plain centred menu.
     pub(crate) title_art: Option<TitleArt>,
     /// The star tiles, under everything; they stay up under the menus.

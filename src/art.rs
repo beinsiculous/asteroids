@@ -6,7 +6,7 @@
 //! redrawn sheet that moves a body, a pivot or a spout fails there, not on the screen.
 //! Re-measure the art, never scale a sprite.
 
-use engine_core::{players_menu::{Choice, SheetLook}, prelude::*};
+use engine_core::{players_menu::Choice, prelude::*};
 
 use crate::types::AsteroidSize;
 
@@ -24,34 +24,28 @@ const fn pan(path: &'static str) -> SheetSpec {
     }
 }
 
-pub(crate) const SKILLET: SheetSpec = pan("sprites/ai_skillet_64x64.png");
-const STRIPE: Choice = Choice::new("stripe", "players.gear.stripe", "Striped mitt");
-const SPOT: Choice = Choice::new("spot", "players.gear.spot", "Polka-dot mitt");
-pub(crate) const PAN_ART: [SheetLook; 2] = [
-    SheetLook {
-        choice: Choice::new("skillet", "players.look.skillet", "Sunny skillet"),
-        bare: SKILLET,
-        gear: &[
-            (STRIPE, pan("sprites/ai_skillet_stripe_64x64.png")),
-            (SPOT, pan("sprites/ai_skillet_spot_64x64.png")),
-        ],
-    },
-    SheetLook {
-        choice: Choice::new("wok", "players.look.wok", "Dumpling wok"),
-        bare: pan("sprites/ai_wok_64x64.png"),
-        gear: &[
-            (STRIPE, pan("sprites/ai_wok_stripe_64x64.png")),
-            (SPOT, pan("sprites/ai_wok_spot_64x64.png")),
-        ],
-    },
+pub(crate) const SPAGHETTI: SheetSpec = pan("sprites/ai_spaghetti_skillet_64x64.png");
+
+/// A meatball dish in the pan it is cooked in.
+pub(crate) struct Dish {
+    pub(crate) choice: Choice,
+    pub(crate) sheet: SheetSpec,
+}
+
+/// What a pilot can fly, in menu order. The first is the required fallback. Its id and the
+/// second's name the pans, because players had saved them before the pans changed dishes.
+pub(crate) const DISHES: [Dish; 4] = [
+    Dish { choice: Choice::new("skillet", "players.look.spaghetti", "Spaghetti"), sheet: SPAGHETTI },
+    Dish { choice: Choice::new("wok", "players.look.ravioli", "Ravioli"), sheet: pan("sprites/ai_ravioli_wok_64x64.png") },
+    Dish { choice: Choice::new("swedish", "players.look.swedish", "Swedish meatballs"), sheet: pan("sprites/ai_swedish_wok_64x64.png") },
+    Dish { choice: Choice::new("sub", "players.look.sub", "Meatball sub"), sheet: pan("sprites/ai_sub_skillet_64x64.png") },
 ];
 
-#[cfg(test)]
-pub(crate) fn pans() -> impl Iterator<Item = &'static SheetSpec> {
-    PAN_ART.iter().flat_map(|pan| {
-        std::iter::once(&pan.bare).chain(pan.gear.iter().map(|(_, sheet)| sheet))
-    })
-}
+/// The mitts, each worn over the handle of any pan. A mitt's cells are a pan's, frame for frame.
+pub(crate) const MITTS: [(Choice, SheetSpec); 2] = [
+    (Choice::new("stripe", "players.gear.stripe", "Striped mitt"), pan("sprites/ai_mitt_stripe_64x64.png")),
+    (Choice::new("spot", "players.gear.spot", "Polka-dot mitt"), pan("sprites/ai_mitt_spot_64x64.png")),
+];
 
 /// The part of a pan's cell the pan and its mitt stay within, whichever way he idles.
 pub(crate) const PAN_IN_CELL: Rect = Rect { x: 7.0, y: 7.0, width: 50.0, height: 50.0 };
@@ -229,11 +223,11 @@ pub(crate) struct PilotArt {
 }
 
 const FIRST_ART: PilotArt = PilotArt {
-    sheet: &SKILLET, depth: FIRST_PAN_DEPTH, shot: &BLACK_PEPPER, shot_depth: BLACK_PEPPER_DEPTH,
+    sheet: &SPAGHETTI, depth: FIRST_PAN_DEPTH, shot: &BLACK_PEPPER, shot_depth: BLACK_PEPPER_DEPTH,
     burst_color: ICE_BURST_COLOR, name: "Frying Saucer",
 };
 const SECOND_ART: PilotArt = PilotArt {
-    sheet: &SKILLET, depth: SECOND_PAN_DEPTH, shot: &WHITE_PEPPER,
+    sheet: &SPAGHETTI, depth: SECOND_PAN_DEPTH, shot: &WHITE_PEPPER,
     shot_depth: WHITE_PEPPER_DEPTH, burst_color: BERRY_BURST_COLOR, name: "Frying Saucer P2",
 };
 

@@ -98,7 +98,7 @@ impl Game for AsteroidsGame {
     }
 
     fn list_wardrobe(&self) -> engine_core::players_menu::WardrobeListing {
-        engine_core::players_menu::WardrobeListing::from_sheets(&art::PAN_ART, art::IDLE_HEADINGS[0])
+        wardrobe::listing()
     }
 
     fn init(&mut self, ctx: &mut GameContext) {
@@ -119,8 +119,8 @@ impl Game for AsteroidsGame {
         // Every sheet's path and cell is in `art.rs`; each PNG and its `.sheet.ron`
         // sidecar is a synced copy under `assets/sprites/`.
         let sheets = &mut self.sheets;
-        let skillet = load_sheet(ctx.assets, &SKILLET);
-        sheets.pans = [skillet.clone(), skillet];
+        let spaghetti = wardrobe::Pan::bare(load_sheet(ctx.assets, &SPAGHETTI));
+        sheets.pans = [spaghetti.clone(), spaghetti];
         for (field, spec) in [
             (&mut sheets.meatieroid_large, &MEATIEROID_LARGE),
             (&mut sheets.meatieroid_medium, &MEATIEROID_MEDIUM),

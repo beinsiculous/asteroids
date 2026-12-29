@@ -47,9 +47,11 @@ those saved before that in `beinsiculous.games.meatieroids.players` are only rea
 `meatieroids.players.json`. `list_wardrobe` lists the same looks for the site's player page. Scores and
 achievements stay in the existing device slots.
 
-`src/wardrobe.rs` pairs compatible variants from `PAN_ART` with the required skillet's grid and clip
-timeline. A missing optional sheet removes that choice and displays a notice. A change switches the
-live texture and the short-lived crash, leaving transforms, heading, clip time, protection, shots
+`src/wardrobe.rs` pairs a dish from `DISHES` with a mitt from `MITTS` (`Pan`). A mitt is one sheet worn
+over any pan (`WornSprite`), so a new dish costs one sheet: every dish and mitt keeps the required
+spaghetti's grid and clip timeline. A missing optional sheet removes that choice and displays a notice. The
+ids `skillet` and `wok` are what players saved before the pans changed dishes, so they stay. A change
+dresses the live ship and the short-lived crash (`Pan::dress`), leaving transforms, heading, clip time, protection, shots
 and scores as they are. In co-op each ship carries its pilot's letters, which track positions at the
 seams and separate when ships overlap.
 
@@ -74,7 +76,7 @@ seams and separate when ships overlap.
 
 ## The Deion Re-skin (Phase G): Meatieroids
 
-The asteroids are **roided-out flexing meatballs** in three sizes. Their children are born flexing. The **Frying Saucer** carries an egg or a dumpling, with an optional oven mitt over its rear handle. Both pilots can use either pan. The game retains its existing score and save keys. The site serves **Meatieroids** at `/games/meatieroids/` and redirects the former `/games/asteroids/`. Web saves use `beinsiculous.games.meatieroids.*` and also read the former `beinsiculous.games.asteroids.*` keys at boot.
+The asteroids are **roided-out flexing meatballs** in three sizes. Their children are born flexing. The **Frying Saucer** carries a meatball dish: spaghetti, ravioli, Swedish meatballs or a meatball sub, with an optional oven mitt over its rear handle. Both pilots can use any of them. A new dish has to be a meatball dish (Jesse, 2026-12-29). The game retains its existing score and save keys. The site serves **Meatieroids** at `/games/meatieroids/` and redirects the former `/games/asteroids/`. Web saves use `beinsiculous.games.meatieroids.*` and also read the former `beinsiculous.games.asteroids.*` keys at boot.
 
 Dr. Maxwell's cake saucer alternates sides and cycles three flight lanes on a match clock independent of waves. It aims burnt crumbs at a vulnerable pilot only when every live ship is clear of the muzzle. The saucer is worth 350 points to the pilot who hits it. The saucer and its crumbs retire when they leave the field. Crumbs can outlast a destroyed saucer, but pause freezes flight and timers, and restart, title, or GameOver clears the encounter.
 
@@ -158,8 +160,8 @@ The game's moments, counts and source lifecycle remain unchanged.
   slot and the `meatieroids` game slot. The title's Settings row answers to this machine's
   devices only (`MenuInput::read_local_title_confirm`), never to a Party Room guest. `settings_tests.rs`
   holds it.
-- The build with the player creator is `/games/meatieroids/v20/`. v21 says what letters are for and names each color; the next is v22. The editor, with the
-  modelled cast, is `/playground/asteroids/v13/`; its next build is v14. The matching site content and bundles
+- The build with the meatball dishes is `/games/meatieroids/v22/`; the next is v23. The editor with them
+  is `/playground/asteroids/v14/`; its next build is v15. The matching site content and bundles
   are prepared in `insiculous_web`. Its dev/main merges deploy staging/production.
   Keep the current and previous versions on the site for deploy overlap and rollback; older releases live in Git history. The four-place checklists in
   `src/web_entry.rs` must agree for every later release.

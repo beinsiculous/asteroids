@@ -56,6 +56,14 @@ fn farthest_reach(image: &RgbaImage, spec: &SheetSpec, frames: &[u32], centre: V
         .fold(0.0, f32::max)
 }
 
+fn pans() -> impl Iterator<Item = &'static SheetSpec> {
+    DISHES.iter().map(|dish| &dish.sheet)
+}
+
+fn mitts() -> impl Iterator<Item = &'static SheetSpec> {
+    MITTS.iter().map(|(_, sheet)| sheet)
+}
+
 const SIZES: [AsteroidSize; 3] = [AsteroidSize::Large, AsteroidSize::Medium, AsteroidSize::Small];
 
 /// Every sheet the game draws, with the clips it types and which of them play once.
@@ -63,7 +71,7 @@ fn every_sheet() -> Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str
     let headings: Vec<&str> = IDLE_HEADINGS.iter().chain(THRUST_HEADINGS.iter()).copied()
         .chain([CRASH]).collect();
     let mut sheets: Vec<(&'static SheetSpec, Vec<&'static str>, Vec<&'static str>)> =
-        pans().map(|spec| (spec, headings.clone(), vec![CRASH])).collect();
+        pans().chain(mitts()).map(|spec| (spec, headings.clone(), vec![CRASH])).collect();
     sheets.extend(SIZES.map(|size| (size.art().sheet, vec![ATTACK, TUMBLE, DIE], vec![ATTACK, DIE])));
     sheets.push((&BLACK_PEPPER, vec![FLY], vec![]));
     sheets.push((&WHITE_PEPPER, vec![FLY], vec![]));
@@ -124,7 +132,7 @@ fn every_drawn_heading_holds_two_frames_at_the_pose_rates() {
 /// would move the turned box by 2d.
 #[test]
 fn every_pan_and_mitt_turns_about_the_cell_centre() {
-    for spec in pans() {
+    for spec in pans().chain(mitts()) {
         assert_eq!(spec.sprite_offset(), Vec2::ZERO, "{}: the hull's box is centred on the cell", spec.path);
         let image = pixels(spec);
         let centre = spec.cell * 0.5;
@@ -150,7 +158,7 @@ fn every_pan_and_mitt_turns_about_the_cell_centre() {
 /// every heading, and nothing of the ship reaches past `PAN_REACH`, its wrap margin.
 #[test]
 fn an_idle_pan_stays_in_the_part_of_his_cell_the_creator_shows() {
-    let (min, max) = pans()
+    let (min, max) = pans().chain(mitts())
         .flat_map(|spec| {
             let image = pixels(spec);
             let idle: Vec<u32> = IDLE_HEADINGS.iter().flat_map(|clip| frames(spec, clip)).collect();
@@ -184,44 +192,47 @@ fn the_spout_and_the_plume_reach_what_the_game_measured() {
 }
 
 #[test]
-fn every_pan_fits_the_same_animation_and_only_alters_the_handle_when_equipped() {
-    let reference = sidecar(&SKILLET).sheet;
-    for spec in pans() {
+fn every_dish_and_mitt_swaps_frame_for_frame() {
+    let reference = sidecar(&SPAGHETTI).sheet;
+    for spec in pans().chain(mitts()) {
         let sheet = sidecar(spec).sheet;
-        assert_eq!(sheet.grid, reference.grid);
-        assert_eq!(sheet.clips, reference.clips);
+        assert_eq!(sheet.grid, reference.grid, "{}", spec.path);
+        assert_eq!(sheet.clips, reference.clips, "{}", spec.path);
     }
-    for (bare, spec) in PAN_ART.iter().flat_map(|pan| {
-        pan.gear.iter().map(|(_, sheet)| (&pan.bare, sheet))
-    }) {
-        let (plain, dressed) = (pixels(bare), pixels(spec));
+}
+
+/// A mitt is laid over whichever pan is chosen, so it stays on the handle and off the food.
+#[test]
+fn every_mitt_covers_only_the_handle() {
+    for spec in mitts() {
+        let image = pixels(spec);
+        let centre = spec.cell * 0.5;
         for (heading, clip) in IDLE_HEADINGS.iter().chain(THRUST_HEADINGS.iter()).enumerate() {
             let angle = heading as f32 * std::f32::consts::TAU / HEADINGS as f32;
             let direction = Vec2::new(angle.cos(), -angle.sin());
             for frame in frames(spec, clip) {
-                let columns = plain.width() / 64;
-                let mut changes = 0;
-                for row in 0..64 {
-                    for column in 0..64 {
-                        let pixel = (frame % columns * 64 + column, frame / columns * 64 + row);
-                        if plain[pixel] != dressed[pixel] {
-                            let offset = Vec2::new(column as f32 - 31.5, row as f32 - 31.5);
-                            assert!((-26.0..-13.0).contains(&offset.dot(direction)));
-                            assert!(offset.perp_dot(direction).abs() < 9.0);
-                            changes += 1;
-                        }
-                    }
+                let drawn = opaque_pixels(&image, spec, frame);
+                assert!(drawn.len() > 60, "{} {clip} loses its mitt", spec.path);
+                for offset in drawn.into_iter().map(|pixel| pixel - centre) {
+                    assert!((-26.0..-13.0).contains(&offset.dot(direction)), "{} {clip}", spec.path);
+                    assert!(offset.perp_dot(direction).abs() < 9.0, "{} {clip}", spec.path);
                 }
-                assert!(changes > 60, "{} {clip} loses its mitt", spec.path);
             }
         }
     }
 }
 
+/// Two pilots tell their pans apart by the food, so no two dishes may be the same picture.
+#[test]
+fn every_dish_is_drawn_differently() {
+    let drawn: std::collections::HashSet<Vec<u8>> = pans().map(|spec| pixels(spec).into_raw()).collect();
+    assert_eq!(drawn.len(), DISHES.len());
+}
+
 /// The crash is drawn nose east about the same pivot, and ends empty.
 #[test]
 fn the_crash_ends_empty() {
-    for spec in pans() {
+    for spec in pans().chain(mitts()) {
         let image = pixels(spec);
         let crash = frames(spec, CRASH);
         assert_eq!(crash.len(), 6);

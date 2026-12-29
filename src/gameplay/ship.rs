@@ -244,12 +244,13 @@ impl AsteroidsGame {
         let crash = spawn_effect(ctx.world, &Effect {
             name: "Crash",
             spec: art.sheet,
-            sheet: &self.sheets.pans[index],
+            sheet: &self.sheets.pans[index].sheet,
             depth: art.depth,
             clip: CRASH,
             position: pos,
             rotation: displayed_heading(self.ships[index].heading) as f32 * HEADING_STEP,
         });
+        self.sheets.pans[index].dress(ctx.world, crash);
         self.ships[index].crash = Some(crash);
         self.transient_visuals.push(crash);
 

@@ -10,8 +10,8 @@ The first match asks who is playing, one picture at a time: one to three letters
 color, a look, and what to wear. A pilot who is already saved goes straight into the match.
 Everything on screen calls you by your letters, in your color.
 
-Fly a sunny skillet or a dumpling wok, with a striped or a polka-dot oven mitt or
-none. Changing in mid-flight moves nothing.
+Fly a meatball dish in its pan: spaghetti, ravioli, Swedish meatballs or a meatball sub,
+with a striped or a polka-dot oven mitt or none. Changing in mid-flight moves nothing.
 
 Choose **Profile** on the title screen or in the pause menu to change any of it. New
 letters show from the next match. Nothing needs a keyboard, but you can type your letters.

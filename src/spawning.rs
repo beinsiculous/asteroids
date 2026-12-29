@@ -40,8 +40,9 @@ pub(crate) fn ship_spawn_pose(player_count: usize, index: usize) -> (Vec2, f32) 
 /// resolved by game code, which respects i-frames).
 pub(crate) fn spawn_ship(world: &mut World, sheets: &Sheets, pilot: Pilot, position: Vec2) -> EntityId {
     let art = pilot.art();
-    let (sprite, animation) = art_components(&sheets.pans[pilot as usize], art.sheet, art.depth);
-    world.spawn()
+    let pan = &sheets.pans[pilot as usize];
+    let (sprite, animation) = art_components(&pan.sheet, art.sheet, art.depth);
+    let ship = world.spawn()
         .with(Name::new(art.name))
         .with(Transform2D::from_parts(position, 0.0, art.sheet.scale()))
         .with(sprite)
@@ -52,7 +53,9 @@ pub(crate) fn spawn_ship(world: &mut World, sheets: &Sheets, pilot: Pilot, posit
             .with_linear_damping(0.0)
             .with_angular_damping(0.0))
         .with(Collider::circle_collider(SHIP_COLLIDER_RADIUS).as_sensor())
-        .id()
+        .id();
+    pan.dress(world, ship);
+    ship
 }
 
 /// A wave's meatieroid comes in tumbling.
